@@ -6,6 +6,8 @@ dist/
 !.env.example
 
 # Generated design previews and local tooling state.
+/.impeccable/
+/.claude/
 /.taste-skill/
 /artifacts/
 
