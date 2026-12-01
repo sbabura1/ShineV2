@@ -1,0 +1,173 @@
+/* Mission Summary — values mirror the approved "Mission Summary" design. Dark mode uses the design's
+   exact colours; light mode maps the same roles to theme tokens. */
+.ms-page {
+  --ms-panel: var(--surface);
+  --ms-edge: var(--card-border);
+  --ms-text: var(--text);
+  --ms-muted: var(--text-muted);
+  --ms-cyan: var(--primary);
+  --ms-green: var(--success);
+  --ms-amber: var(--warning);
+  --ms-inset: var(--surface-alt);
+  --ms-inset-edge: var(--card-border);
+  --ms-pill-bg: color-mix(in srgb, var(--success) 12%, var(--surface));
+  --ms-pill-edge: color-mix(in srgb, var(--success) 45%, var(--border));
+  --ms-number-edge: var(--border);
+  --ms-btn-edge: var(--border);
+  --ms-btn-secondary: var(--surface-alt);
+  --ms-on-primary: var(--on-button-primary);
+  --ms-primary: var(--button-primary);
+  --ms-option: var(--surface-alt);
+  --ms-original: var(--warning);
+  --ms-locked: var(--text-muted);
+  --ms-beacon-bg: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  --ms-beacon-edge: color-mix(in srgb, var(--primary) 45%, var(--border));
+  --ms-beacon-text: var(--text);
+  --ms-detail-text: var(--text);
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  color: var(--ms-text);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+html[data-theme="dark"] .ms-page {
+  --ms-panel: #181a1c;
+  --ms-edge: #35393d;
+  --ms-text: #f4f7f8;
+  --ms-muted: #aeb7bf;
+  --ms-cyan: #58cff3;
+  --ms-green: #7ee0a0;
+  --ms-amber: #ffcb7d;
+  --ms-inset: #202326;
+  --ms-inset-edge: #30373a;
+  --ms-pill-bg: #183528;
+  --ms-pill-edge: #476356;
+  --ms-number-edge: #52606a;
+  --ms-btn-edge: #546067;
+  --ms-btn-secondary: #242a2d;
+  --ms-on-primary: #07191f;
+  --ms-primary: #58cff3;
+  --ms-option: #24282b;
+  --ms-original: #ffce90;
+  --ms-locked: #a8d5e0;
+  --ms-beacon-bg: linear-gradient(110deg, #142b34, #182126);
+  --ms-beacon-edge: #3d8195;
+  --ms-beacon-text: #d2e5eb;
+  --ms-detail-text: #e5ebee;
+}
+.page.ms-page { width: 100%; max-width: none; padding: 0; }
+.ms-page *, .ms-page *::before, .ms-page *::after { box-sizing: border-box; }
+.page.ms-page :where(h1, h2, h3) { margin: 0; letter-spacing: normal; }
+.ms-page :is(h1, h2, h3, button, input, textarea) { font-family: inherit; text-wrap: wrap; }
+.ms-wrap { max-width: 1180px; margin: auto; padding: 36px 30px 70px; }
+
+.ms-eyebrow { color: var(--ms-cyan); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+.ms-page .ms-wrap > h1 { margin: 8px 0; color: var(--ms-text); font-size: clamp(32px, 4vw, 44px); line-height: 1.1; letter-spacing: -.04em; }
+.ms-page h2 { margin: 0; color: var(--ms-text); font-size: 23px; }
+.ms-page h3 { margin: 0; color: var(--ms-text); font-size: 16px; }
+.ms-sub { margin: 0 0 25px; color: var(--ms-muted); }
+.ms-panel { margin-bottom: 20px; padding: 26px; background: var(--ms-panel); border: 1px solid var(--ms-edge); border-radius: 14px; }
+.ms-heading { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.ms-pill { padding: 5px 10px; color: var(--ms-green); background: var(--ms-pill-bg); border: 1px solid var(--ms-pill-edge); border-radius: 100px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.ms-caption { margin: 5px 0 0; color: var(--ms-muted); font-size: 13px; }
+.ms-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 23px 0; }
+.ms-stat { padding: 15px 18px; background: var(--ms-inset); border: 1px solid var(--ms-inset-edge); border-radius: 10px; }
+.ms-stat strong { display: block; font-size: 30px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.ms-stat span { color: var(--ms-muted); font-size: 12px; }
+.ms-stat.good strong { color: var(--ms-green); }
+.ms-stat.wrong strong { color: var(--ms-amber); }
+.ms-stat.score strong { color: var(--ms-cyan); }
+.ms-bar { height: 9px; overflow: hidden; background: var(--ms-inset); border-radius: 20px; }
+.ms-fill { height: 100%; background: var(--ms-green); transition: width .3s; }
+.ms-split { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 9px; color: var(--ms-muted); font-size: 12px; }
+
+.ms-question { margin-top: 11px; overflow: hidden; background: var(--ms-inset); border: 1px solid var(--ms-inset-edge); border-radius: 10px; }
+.ms-qrow { display: flex; align-items: center; gap: 14px; padding: 15px; }
+.ms-number { flex: 0 0 33px; height: 33px; display: grid; place-items: center; color: var(--ms-text); border: 1px solid var(--ms-number-edge); border-radius: 50%; font-size: 12px; font-weight: 700; }
+.ms-qtext { flex: 1; min-width: 0; }
+.ms-qtext small { display: block; color: var(--ms-muted); font-size: 11px; }
+.ms-result { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.ms-result.yes { color: var(--ms-green); }
+.ms-result.no { color: var(--ms-amber); }
+
+.ms-btn { padding: 10px 15px; color: var(--ms-text); background: transparent; border: 1px solid var(--ms-btn-edge); border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; transition: filter 150ms ease, transform 100ms ease-out; }
+.ms-btn:hover { filter: brightness(1.12); }
+.ms-btn:active { transform: scale(.98); }
+.ms-btn:disabled { opacity: .6; cursor: wait; }
+.ms-btn.primary { color: var(--ms-on-primary); background: var(--ms-primary); border-color: var(--ms-primary); }
+.ms-btn.secondary { background: var(--ms-btn-secondary); }
+.ms-page :is(button, input, summary):focus-visible { outline: 3px solid color-mix(in srgb, var(--ms-cyan) 70%, white); outline-offset: 2px; }
+
+.ms-detail { padding: 16px 20px; color: var(--ms-detail-text); border-top: 1px solid var(--ms-inset-edge); }
+.ms-detail > p { margin: 0 0 10px; }
+.ms-original { margin-top: 9px; color: var(--ms-original); font-size: 13px; }
+.ms-answer { color: var(--ms-muted); font-size: 13px; }
+.ms-locked { margin-top: 10px; color: var(--ms-locked); font-size: 12px; }
+.ms-options { display: grid; gap: 7px; margin: 14px 0; }
+.ms-options label { display: flex; align-items: start; gap: 10px; padding: 9px 12px; background: var(--ms-option); border-radius: 6px; font-size: 13px; cursor: pointer; }
+.ms-feedback { padding-top: 10px; color: var(--ms-cyan); font-size: 13px; }
+.ms-error { color: var(--danger); font-size: 13px; }
+.ms-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.ms-note { margin-top: 12px; color: var(--ms-muted); font-size: 12px; }
+
+.ms-beacon { display: flex; gap: 16px; background: var(--ms-beacon-bg); border-color: var(--ms-beacon-edge); }
+.ms-beacon p { margin: 6px 0 0; color: var(--ms-beacon-text); }
+.ms-avatar { flex: none; width: 52px; height: 52px; object-fit: cover; object-position: center 27%; background: white; border: 2px solid #66d4f1; border-radius: 50%; }
+.ms-beacon-help { display: flex; align-items: flex-start; gap: 12px; margin: 14px 0; padding: 13px; background: var(--ms-beacon-bg); border: 1px solid var(--ms-beacon-edge); border-radius: 9px; }
+.ms-beacon-help p { margin: 3px 0 0; color: var(--ms-beacon-text); font-size: 13px; }
+
+@media (max-width: 600px) {
+  .ms-wrap { padding: 26px 16px 55px; }
+  .ms-panel { padding: 18px; }
+  .ms-stats { gap: 7px; }
+  .ms-stat { padding: 12px 9px; }
+  .ms-stat strong { font-size: 24px; }
+  .ms-qrow { flex-wrap: wrap; }
+  .ms-qtext { flex-basis: calc(100% - 50px); }
+  .ms-qrow .ms-btn { margin-left: 47px; }
+}
+
+/* Beacon check-in overlay (light card in both themes, as designed). */
+.ci-overlay { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 12px; background: #000c; }
+.ci-screen { color-scheme: light; width: min(820px, 100%); max-height: min(92vh, 850px); overflow: auto; color: #172744; background: #eef2fa; border-radius: 15px; box-shadow: 0 18px 80px #0009; font: 16px/1.5 system-ui, sans-serif; }
+.ci-screen > header { display: flex; justify-content: space-between; gap: 12px; padding: 16px 22px; color: #fff; background: #10244c; font-size: 14px; }
+.ci-main { margin: 24px; padding: 24px; background: #fff; border: 1px solid #dbe3f2; border-radius: 20px; box-shadow: 0 8px 28px #243c6c19; }
+.ci-tag { color: #5351a9; font-size: 13px; font-weight: 700; letter-spacing: .07em; }
+.ci-screen h1 { margin: 10px 0; color: #172744; font-size: 25px; line-height: 1.2; letter-spacing: normal; font-family: inherit; }
+.ci-screen h1:focus { outline: none; }
+.ci-screen p { margin: 8px 0 16px; color: #172744; }
+.ci-beacon { display: flex; align-items: center; gap: 14px; margin: 18px 0; padding: 16px; background: #eef3ff; border-radius: 14px; }
+.ci-beacon p { margin: 2px 0; }
+.ci-avatar { flex: none; width: 112px; height: 112px; object-fit: contain; border-radius: 10px; }
+.ci-screen fieldset { margin: 20px 0; padding: 0; border: 0; }
+.ci-screen legend { margin-bottom: 10px; font-weight: 700; }
+.ci-option { display: block; margin: 7px 0; padding: 11px 12px; border: 1px solid #dbe3f2; border-radius: 10px; line-height: 1.35; cursor: pointer; }
+.ci-option input { margin-right: 9px; }
+.ci-btn { padding: 12px 18px; color: #fff; background: #433da4; border: 0; border-radius: 9px; font: 650 15px system-ui, sans-serif; cursor: pointer; }
+.ci-btn.secondary { color: #26365b; background: #edf0f8; }
+.ci-btn:disabled { opacity: .6; cursor: wait; }
+.ci-btn:focus-visible { outline: 3px solid #a7a3f0; outline-offset: 2px; }
+.ci-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.ci-small { color: #566581; font-size: 13px; }
+.ci-error { color: #ac2734 !important; }
+.ci-screen textarea { width: 100%; min-height: 66px; margin: 6px 0 12px; padding: 10px; color: #172744; background: #fff; border: 1px solid #cad4e4; border-radius: 8px; font: inherit; }
+.ci-recap { margin: 10px 0; padding: 14px; background: #f3f6fc; border-radius: 10px; }
+@media (max-width: 600px) {
+  .ci-overlay { padding: 0; }
+  .ci-screen { max-height: 100vh; height: 100vh; border-radius: 0; }
+  .ci-main { margin: 0; border-radius: 0; }
+  .ci-screen > header { flex-wrap: wrap; }
+  .ci-avatar { width: 80px; height: 80px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ms-fill, .ms-btn { transition: none; }
+  .ms-btn:active { transform: none; }
+}
+
+/* Neutralise app-wide input/label styling inside the review and check-in. */
+:is(.ms-options, .ci-screen) input:is([type="radio"], [type="checkbox"]) { flex: none; width: 16px; height: 16px; min-height: 0; margin: 3px 0 0; padding: 0; box-shadow: none; accent-color: #58cff3; }
+.ci-screen input:is([type="radio"], [type="checkbox"]) { accent-color: #433da4; }
+.ms-options label { color: var(--ms-text); text-transform: none; letter-spacing: normal; margin: 0; }
+.ci-screen label { display: block; margin: 0; color: #172744; font-size: 16px; text-transform: none; letter-spacing: normal; }
+.ci-screen label.ci-option { display: flex; align-items: flex-start; gap: 9px; margin: 7px 0; }
+.ci-option input { margin-right: 0; }

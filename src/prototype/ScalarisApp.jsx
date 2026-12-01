@@ -144,6 +144,7 @@ export default function ScalarisApp({ onLogout, loadingAlreadyVisible = false, i
   else if (route.screen === 'mission' && validMission) {
     const next = missionSector.missions.find(mission => !model.progress.missions.find(item => item.missionId === mission.id && item.sectorId === missionSector.id)?.completed && mission.id !== route.missionId);
     screen = <LearningRun key={`${route.path}:${launch.nonce}`} kind="MISSION" displayTitle={validMission.title} identity={model.profile}
+      sectorName={missionSector.name} missionNumber={missionSector.missions.findIndex(mission => mission.id === route.missionId) + 1}
       startPath={`/v1/sectors/${segment(missionSector.id)}/missions/${segment(route.missionId)}/${route.difficulty}/runs`} {...launch}
       accessBlocked={!sector} accessVersion={accessVersion} onRefreshAccess={refreshAccess}
       onBack={() => sector ? openSector(sector.id) : home()} onProgress={refreshProgress} onGuard={setGuard} nextMission={next}

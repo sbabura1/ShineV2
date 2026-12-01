@@ -3,6 +3,7 @@ import useRun from '../../api/useRun';
 import Question from './Question';
 import ContentBlocks from './ContentBlocks';
 import MissionBeacon from './MissionBeacon';
+import MissionSummary from './MissionSummary';
 import { questionProgress } from './progress';
 import DelayedBeaconLoading from '../loading/BeaconLoading';
 
@@ -35,7 +36,7 @@ function Evidence({ question, value = {}, onChange, disabled }) {
   </fieldset>;
 }
 
-export default function LearningRun({ kind, displayTitle, identity, startPath, existingRunId, restart, previousRunId, onBack, onProgress, onGuard, nextMission, onNextMission, onRestart, sectorCompleted, onNexus, accessBlocked, accessVersion, onRefreshAccess }) {
+export default function LearningRun({ kind, displayTitle, identity, sectorName, missionNumber, startPath, existingRunId, restart, previousRunId, onBack, onProgress, onGuard, nextMission, onNextMission, onRestart, sectorCompleted, onNexus, accessBlocked, accessVersion, onRefreshAccess }) {
   const state = useRun({ kind, startPath, existingRunId, restart, previousRunId, onProgress, accessBlocked, accessVersion, onRefreshAccess });
   const { data, error, saveState, submitting, loadingPhase, queue, flush, prepareLeave, leave, submit, reload, restricted } = state;
   const [page, setPage] = useState(0);
@@ -70,6 +71,13 @@ export default function LearningRun({ kind, displayTitle, identity, startPath, e
   const pageQuestions = sections ? current.questions : [current];
   const progress = questionProgress(definition, answers);
   const isMission = kind === 'MISSION';
+  // Scored missions with per-question results open the Mission Summary (review and one retry per miss).
+  if (isMission && completed && run.result?.questionResults) {
+    return <MissionSummary run={run} definition={definition} answers={answers} identity={identity}
+      title={definition.title || displayTitle || 'Mission'} sectorName={sectorName || definition.sectorId} missionNumber={missionNumber}
+      onRunChange={state.replaceRun} onBack={() => leave(onBack)}
+      onNextMission={nextMission && !sectorCompleted ? () => leave(() => onNextMission(nextMission.id)) : null} />;
+  }
   const statusLabels = { saved: 'All changes saved', unsaved: 'Unsaved changes', saving: 'Saving…', error: 'Changes not saved', conflict: 'Saved work changed in another session' };
   const answer = (id, value) => queue({ answers: { [id]: value } });
   const changePage = next => {
