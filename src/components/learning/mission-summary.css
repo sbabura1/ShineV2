@@ -124,7 +124,7 @@ html[data-theme="dark"] .ms-page {
   .ms-stat strong { font-size: 24px; }
   .ms-qrow { flex-wrap: wrap; }
   .ms-qtext { flex-basis: calc(100% - 50px); }
-  .ms-qrow .ms-btn { margin-left: 47px; }
+  .ms-qrow .ms-result { margin-left: 47px; }
 }
 
 /* Beacon check-in overlay (light card in both themes, as designed). */
@@ -171,3 +171,12 @@ html[data-theme="dark"] .ms-page {
 .ci-screen label { display: block; margin: 0; color: #172744; font-size: 16px; text-transform: none; letter-spacing: normal; }
 .ci-screen label.ci-option { display: flex; align-items: flex-start; gap: 9px; margin: 7px 0; }
 .ci-option input { margin-right: 0; }
+
+/* Retake */
+.ms-flash { margin: 0; padding: 0 15px 13px 62px; font-size: 13px; font-weight: 600; }
+.ms-flash.yes { color: var(--ms-green); }
+.ms-flash.no { color: var(--ms-amber); }
+.ms-retake-note { margin-bottom: 18px; }
+.ms-retake-note p { margin: 0; }
+.ms-retake-error { color: var(--danger); font-size: 14px; }
+@media (max-width: 600px) { .ms-flash { padding-left: 15px; } }
