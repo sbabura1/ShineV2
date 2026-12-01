@@ -98,7 +98,7 @@ export default function SectorHub({ sector, sectors = [], progress, onBack, onMi
       <div className="sx-eyebrow">{sector.name} Sector</div>
       <h1>{sector.label}</h1>
       <div className="sx-sub">{sector.workforceConnection || sector.label}</div>
-      {complete && <div className="sx-complete"><strong>Sector completed</strong><p>All missions are complete. More sectors are coming soon.</p><button type="button" className="sx-btn" onClick={onBack}>Back to the Nexus</button></div>}
+      {complete && <div className="sx-complete"><strong>Sector completed</strong><p>All missions are complete.</p></div>}
       {sector.sourceSkillGroups?.length > 0 && <div className="sx-skills">{sector.sourceSkillGroups.map(group => <div key={group.id}><h3>{group.title}</h3><ul>{group.items.map(item => <li key={item}>{item}</li>)}</ul></div>)}</div>}
     </section>
     <div className="sx-columns">
