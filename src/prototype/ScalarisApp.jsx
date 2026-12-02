@@ -148,7 +148,7 @@ export default function ScalarisApp({ onLogout, loadingAlreadyVisible = false, i
       startPath={`/v1/sectors/${segment(missionSector.id)}/missions/${segment(route.missionId)}/${route.difficulty}/runs`} {...launch}
       accessBlocked={!sector} accessVersion={accessVersion} onRefreshAccess={refreshAccess}
       onBack={() => sector ? openSector(sector.id) : home()} onProgress={refreshProgress} onGuard={setGuard} nextMission={next}
-      onNextMission={missionId => openMission(missionId, route.difficulty)} onRestart={runId => openMission(route.missionId, route.difficulty, { restart: true, previousRunId: runId })}
+      onNextMission={missionId => openMission(missionId, route.difficulty)}
       sectorCompleted={model.progress.sectors.find(item => item.sectorId === missionSector.id)?.completed} onNexus={home} />;
   } else if (['sector', 'mission'].includes(route.screen)) screen = <main className="page"><section className="card remote-loading" role="status"><h1>Sector unavailable</h1><p>{model.access?.classId ? 'This sector is not currently available in your class. Ask your teacher about access.' : 'This sector or mission is not currently available.'}</p><p>Your previously saved progress is kept.</p><div className="cta-row"><button type="button" className="btn" onClick={home}>Back to the Nexus</button><button type="button" className="btn secondary" onClick={() => refreshAccess().catch(() => {})}>Check access again</button></div></section></main>;
   else screen = <Nexus profile={model.profile} sectors={model.sectors} access={model.access} progress={model.progress} lastVisited={lastVisited || latestSavedPath(model.progress)} onResume={visited => {

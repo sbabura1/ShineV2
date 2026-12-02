@@ -36,7 +36,7 @@ function Evidence({ question, value = {}, onChange, disabled }) {
   </fieldset>;
 }
 
-export default function LearningRun({ kind, displayTitle, identity, sectorName, missionNumber, startPath, existingRunId, restart, previousRunId, onBack, onProgress, onGuard, nextMission, onNextMission, onRestart, sectorCompleted, onNexus, accessBlocked, accessVersion, onRefreshAccess }) {
+export default function LearningRun({ kind, displayTitle, identity, sectorName, missionNumber, startPath, existingRunId, restart, previousRunId, onBack, onProgress, onGuard, nextMission, onNextMission, sectorCompleted, onNexus, accessBlocked, accessVersion, onRefreshAccess }) {
   const state = useRun({ kind, startPath, existingRunId, restart, previousRunId, onProgress, accessBlocked, accessVersion, onRefreshAccess });
   const { data, error, saveState, submitting, loadingPhase, queue, flush, prepareLeave, leave, submit, reload, restricted } = state;
   const [page, setPage] = useState(0);
@@ -71,8 +71,8 @@ export default function LearningRun({ kind, displayTitle, identity, sectorName, 
   const pageQuestions = sections ? current.questions : [current];
   const progress = questionProgress(definition, answers);
   const isMission = kind === 'MISSION';
-  // Scored missions with per-question results open the Mission Summary (review and one retry per miss).
-  if (isMission && completed && run.result?.questionResults) {
+  // Older scored runs only saved an overall score; use the same summary for them.
+  if (isMission && completed && (Array.isArray(run.result?.questionResults) || (!reviewRun && run.result?.maximumScore > 0))) {
     return <MissionSummary run={run} definition={definition} answers={answers} identity={identity}
       title={definition.title || displayTitle || 'Mission'} sectorName={sectorName || definition.sectorId} missionNumber={missionNumber}
       onRunChange={state.replaceRun} onBack={() => leave(onBack)}
@@ -96,7 +96,6 @@ export default function LearningRun({ kind, displayTitle, identity, sectorName, 
     </section>}
     {(completed || pendingReview) && <section className="card remote-result" aria-label="Submission result">
       <div className="remote-result-heading"><h2>{completed ? 'Completed' : 'Submitted for review'}</h2>
-        {kind === 'MISSION' && onRestart && <button type="button" className="btn secondary" onClick={() => leave(() => onRestart(run.runId))}>Start again</button>}
       </div>
       {run.result?.maximumScore > 0 && <div className="remote-score-summary">
         <div><p className="remote-score-label">Your score</p><p className="remote-score">{run.result.score} / {run.result.maximumScore} <span>points</span></p></div>

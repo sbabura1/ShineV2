@@ -73,11 +73,11 @@ function MissionSummary({ sector, sectors, progress }) {
     </div>
     <div className="sx-summary-bar" role="progressbar" aria-label="Missions completed" aria-valuemin="0" aria-valuemax={total} aria-valuenow={done}><span style={{ width: `${total ? (done / total) * 100 : 0}%` }} /></div>
     <p className="sx-summary-small">{done} of {total} missions completed. Skill scores will appear when assessment data is connected.</p>
-    {groups.length > 0 && <details open><summary>{sector.name} skill performance</summary>
+    {groups.length > 0 && <details><summary>{sector.name} skill performance</summary>
       <p className="sx-compare-caption">Performance across all {total === 3 ? 'three' : total} missions. A dash means no score is available; it does not mean zero.</p>
       {groups.map(group => <div key={group.id}><div className="sx-skill-group">{group.title}</div>{group.items.map(item => <div className="sx-skill-line" key={item}><span>{capitalise(item)}</span><span>Not yet available</span></div>)}</div>)}
     </details>}
-    {groups.length > 0 && <details open><summary>Compare skills across sectors</summary>
+    {groups.length > 0 && <details><summary>Compare skills across sectors</summary>
       <p className="sx-compare-caption">Review each skill using results from every sector where it has been assessed. Select a skill to see its sector-by-sector results.</p>
       {groups.map(group => <div key={group.id}><div className="sx-skill-group">{group.title}</div>{group.items.map(item => <details className="sx-cross-skill" key={item}>
         <summary><span>{capitalise(item)}</span><span className="sx-cross-value">Not yet available</span></summary>
@@ -123,7 +123,6 @@ export default function SectorHub({ sector, sectors = [], progress, onBack, onMi
             })}</div>
             <div className="sx-buttons">
               <button type="button" className="sx-btn primary" onClick={() => onMission(mission.id, difficulty, submitted ? { existingRunId: track.activeRunId } : {})}>{draft ? 'Continue mission' : submitted ? 'View submission' : 'Start mission'}</button>
-              {track?.activeRunId && <button type="button" className="sx-btn" onClick={() => onMission(mission.id, difficulty, { restart: true, previousRunId: track.activeRunId })}>Start again</button>}
             </div>
           </article>;
         })}
