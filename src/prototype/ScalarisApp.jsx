@@ -140,14 +140,15 @@ export default function ScalarisApp({ onLogout, loadingAlreadyVisible = false, i
   if (route.screen === 'identity') screen = <Identity profile={model.profile} onSave={saveProfile} onContinue={home} baseline={model.progress.baseline} onClassChange={refreshAccess} />;
   else if (route.screen === 'baseline') screen = <LearningRun key={`baseline:${launch.nonce}`} kind="ASSESSMENT" startPath="/v1/assessments/baseline/runs"
     existingRunId={model.progress.baseline.submittedAt ? model.progress.baseline.activeRunId : undefined} onBack={home} onProgress={refreshProgress} onGuard={setGuard} />;
-  else if (route.screen === 'sector' && sector) screen = <SectorHub key={sector.id} sector={sector} progress={model.progress} onBack={home} onMission={openMission} />;
+  else if (route.screen === 'sector' && sector) screen = <SectorHub key={sector.id} sector={sector} sectors={model.sectors} progress={model.progress} onBack={home} onMission={openMission} />;
   else if (route.screen === 'mission' && validMission) {
     const next = missionSector.missions.find(mission => !model.progress.missions.find(item => item.missionId === mission.id && item.sectorId === missionSector.id)?.completed && mission.id !== route.missionId);
     screen = <LearningRun key={`${route.path}:${launch.nonce}`} kind="MISSION" displayTitle={validMission.title} identity={model.profile}
+      sectorName={missionSector.name} missionNumber={missionSector.missions.findIndex(mission => mission.id === route.missionId) + 1}
       startPath={`/v1/sectors/${segment(missionSector.id)}/missions/${segment(route.missionId)}/${route.difficulty}/runs`} {...launch}
       accessBlocked={!sector} accessVersion={accessVersion} onRefreshAccess={refreshAccess}
       onBack={() => sector ? openSector(sector.id) : home()} onProgress={refreshProgress} onGuard={setGuard} nextMission={next}
-      onNextMission={missionId => openMission(missionId, route.difficulty)} onRestart={runId => openMission(route.missionId, route.difficulty, { restart: true, previousRunId: runId })}
+      onNextMission={missionId => openMission(missionId, route.difficulty)}
       sectorCompleted={model.progress.sectors.find(item => item.sectorId === missionSector.id)?.completed} onNexus={home} />;
   } else if (['sector', 'mission'].includes(route.screen)) screen = <main className="page"><section className="card remote-loading" role="status"><h1>Sector unavailable</h1><p>{model.access?.classId ? 'This sector is not currently available in your class. Ask your teacher about access.' : 'This sector or mission is not currently available.'}</p><p>Your previously saved progress is kept.</p><div className="cta-row"><button type="button" className="btn" onClick={home}>Back to the Nexus</button><button type="button" className="btn secondary" onClick={() => refreshAccess().catch(() => {})}>Check access again</button></div></section></main>;
   else screen = <Nexus profile={model.profile} sectors={model.sectors} access={model.access} progress={model.progress} lastVisited={lastVisited || latestSavedPath(model.progress)} onResume={visited => {

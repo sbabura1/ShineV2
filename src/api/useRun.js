@@ -165,5 +165,7 @@ export default function useRun({ startPath, existingRunId, restart, previousRunI
     restricted.current = false; setAccessDenied(false);
     setSaveState('saved'); setRetryLoad(value => value + 1);
   };
-  return { data, error, saveState, submitting, loadingPhase, queue, flush, prepareLeave, leave, submit, reload, restricted: accessBlocked || accessDenied };
+  // The mission review (retries, check-ins, final score) returns the updated run; keep it as the latest snapshot.
+  const replaceRun = useCallback(run => commitView({ ...snapshot.current, run }), [commitView]);
+  return { data, error, saveState, submitting, loadingPhase, queue, flush, prepareLeave, leave, submit, reload, replaceRun, restricted: accessBlocked || accessDenied };
 }
