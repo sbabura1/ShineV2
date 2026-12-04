@@ -1,0 +1,214 @@
+/* Gradebook, Insights and student report. Uses the faculty theme tokens; chart series colours are
+   validated for colour-vision deficiency (teal + orange) separately for light and dark surfaces. */
+.faculty-app {
+  --fs-series-1: #007ea6;
+  --fs-series-2: #d2600f;
+  --fs-track: color-mix(in srgb, var(--text-muted) 16%, var(--surface));
+  --fs-low: var(--warning);
+}
+html[data-theme="dark"] .faculty-app {
+  --fs-series-1: #1f9fcc;
+  --fs-series-2: #e76624;
+  --fs-track: color-mix(in srgb, var(--text-muted) 20%, var(--surface));
+}
+
+/* Overview additions */
+.fd-metrics.fd-metrics-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.fd-attention { margin-bottom: var(--fd-gap); }
+.fd-attention h2 { display: flex; align-items: center; gap: 8px; }
+.fd-attention h2 svg { color: var(--fs-low); }
+.fd-attention-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.fd-attention-list button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; color: var(--text); text-align: left; background: var(--surface-alt); border: 1px solid transparent; border-radius: 8px; cursor: pointer; }
+.fd-attention-list button:hover { border-color: var(--border); }
+.fd-attention-list small { color: var(--text-muted); }
+
+/* Shared controls */
+.fs-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.fs-segmented { display: inline-flex; padding: 3px; background: var(--surface-alt); border-radius: 8px; }
+.fs-segmented button { min-height: 30px; padding: 4px 12px; color: var(--text-muted); background: transparent; border: 0; border-radius: 6px; font-size: 12px; cursor: pointer; }
+.fs-segmented button[aria-pressed="true"] { color: var(--text); background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / 12%); font-weight: 600; }
+.fs-low { display: inline-flex; margin-left: 4px; color: var(--fs-low); vertical-align: -1px; }
+.fs-section { margin-top: var(--fd-gap); }
+.fs-tooltip { position: fixed; z-index: 50; transform: translate(-50%, calc(-100% - 10px)); max-width: 260px; padding: 6px 10px; color: var(--surface); background: var(--text); border-radius: 6px; font-size: 12px; line-height: 1.4; pointer-events: none; }
+
+/* Gradebook */
+.fs-grade-wrap { max-height: 68vh; overflow: auto; border: 1px solid var(--card-border); border-radius: 10px; }
+.fs-gradebook { min-width: max-content; border-collapse: separate; border-spacing: 0; }
+.fs-gradebook thead th { position: sticky; top: 0; z-index: 2; min-width: 150px; max-width: 190px; vertical-align: bottom; background: var(--surface); }
+.fs-gradebook :is(th, td) { border-bottom: 1px solid var(--card-border); }
+.fs-gradebook .fs-sticky { position: sticky; left: 0; z-index: 1; min-width: 220px; background: var(--surface); border-right: 1px solid var(--card-border); text-align: left; }
+.fs-gradebook thead .fs-sticky { z-index: 3; }
+.fs-col-sector { display: block; color: var(--text-muted); font-size: 11px; font-weight: 500; }
+.fs-col-title { display: block; color: var(--text); font-size: 12px; font-weight: 600; white-space: normal; line-height: 1.35; }
+.fs-gradebook td { padding: 0; }
+.fs-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 58px; padding: 10px 14px; color: var(--text); text-align: left; background: transparent; border: 0; cursor: pointer; }
+.fs-cell:hover, .fs-cell:focus-visible { background: var(--surface-alt); }
+.fs-cell strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+.fs-cell small, .fs-gradebook tfoot small { color: var(--text-muted); font-size: 11px; }
+.fs-empty-cell { color: var(--text-muted); }
+.fs-gradebook tfoot :is(th, td) { padding: 10px 14px; background: var(--surface-alt); font-size: 12px; vertical-align: top; }
+.fs-gradebook tfoot td strong { display: block; font-variant-numeric: tabular-nums; }
+.fs-gradebook tfoot .fs-sticky { background: var(--surface-alt); }
+.fs-student-link { width: 100%; padding: 8px 12px; color: inherit; text-align: left; background: transparent; border: 0; cursor: pointer; }
+.fs-student-link:hover strong { color: var(--primary); }
+
+/* Insights */
+.fs-insights-head { margin-bottom: 18px; }
+.fs-track-picker { display: grid; gap: 6px; max-width: 640px; color: var(--text-muted); font-size: 12px; }
+.fs-track-picker select { width: 100%; }
+.fs-of { color: var(--text-muted); font-size: 16px; }
+.fs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--fd-gap); margin-top: var(--fd-gap); }
+.fs-metrics + .fs-grid { margin-top: 0; }
+.fs-chart { margin: 18px 0 0; }
+.fs-histogram { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; height: 200px; padding-bottom: 2px; border-bottom: 1px solid var(--border); }
+.fs-hist-col { display: grid; grid-template-rows: 18px 1fr auto; justify-items: center; gap: 4px; min-width: 0; }
+.fs-hist-value { color: var(--text); font-size: 12px; font-variant-numeric: tabular-nums; }
+.fs-hist-track { display: flex; align-items: flex-end; width: 100%; max-width: 56px; height: 100%; }
+.fs-hist-bar { width: 100%; min-height: 0; background: var(--fs-series-1); border-radius: 4px 4px 0 0; outline-offset: 2px; }
+.fs-hist-label { color: var(--text-muted); font-size: 11px; text-align: center; transform: translateY(8px); }
+.fs-impact { display: grid; gap: 0; margin: 14px 0 0; }
+.fs-impact > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--card-border); }
+.fs-impact dt { color: var(--text-muted); font-size: 13px; }
+.fs-impact dd { margin: 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fs-impact dd small { color: var(--text-muted); font-size: 12px; font-weight: 400; }
+.fs-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; padding: 0; list-style: none; color: var(--text-muted); font-size: 12px; }
+.fs-legend li { display: flex; align-items: center; gap: 6px; }
+.fs-key { width: 12px; height: 12px; border-radius: 3px; }
+.fs-key-1 { background: var(--fs-series-1); }
+.fs-key-2 { background: var(--fs-series-2); }
+.fs-key-track { background: var(--fs-track); }
+.fs-items th[scope="row"] { min-width: 260px; font-weight: 400; text-align: left; }
+.fs-q { display: flex; gap: 10px; align-items: flex-start; }
+.fs-q-number { flex: none; padding: 2px 6px; color: var(--text-muted); background: var(--surface-alt); border-radius: 4px; font-size: 11px; font-weight: 600; }
+.fs-q strong { display: block; font-size: 13px; font-weight: 600; }
+.fs-q small { display: -webkit-box; max-width: 360px; overflow: hidden; color: var(--text-muted); font-size: 12px; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fs-stack { display: flex; gap: 2px; width: 220px; height: 12px; overflow: hidden; background: var(--fs-track); border-radius: 4px; }
+.fs-seg { height: 100%; outline-offset: 2px; }
+.fs-seg-1 { background: var(--fs-series-1); }
+.fs-seg-2 { background: var(--fs-series-2); }
+.fs-seg:last-child { border-radius: 0 4px 4px 0; }
+.fs-seg:first-child { border-radius: 4px 0 0 4px; }
+.fs-seg:only-child { border-radius: 4px; }
+.fs-wrong { display: grid; max-width: 280px; font-size: 13px; }
+.fs-wrong small { color: var(--text-muted); font-size: 11px; }
+.fs-tally { display: grid; gap: 10px; margin: 16px 0 0; padding: 0; list-style: none; }
+.fs-tally li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(80px, 40%) 28px; align-items: center; gap: 10px; font-size: 13px; }
+.fs-tally-track { height: 10px; overflow: hidden; background: var(--fs-track); border-radius: 4px; }
+.fs-tally-bar { display: block; height: 100%; background: var(--fs-series-1); border-radius: 4px; outline-offset: 2px; }
+.fs-tally-count { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Student report */
+.fd-dialog.fd-dialog-wide { width: min(760px, calc(100% - 32px)); }
+.fs-report-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 18px 0 0; }
+.fs-report-stats > div { padding: 12px 14px; background: var(--surface-alt); border-radius: 8px; }
+.fs-report-stats dt { color: var(--text-muted); font-size: 11px; }
+.fs-report-stats dd { margin: 4px 0 0; font-size: 20px; font-variant-numeric: tabular-nums; }
+.fs-report-heading { margin: 24px 0 10px; font-size: 14px; font-weight: 600; }
+.fs-report-list, .fs-question-list, .fs-draft-list { margin: 0; padding: 0; list-style: none; }
+.fs-report-list > li { border: 1px solid var(--card-border); border-radius: 8px; }
+.fs-report-list > li + li { margin-top: 8px; }
+.fs-report-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; color: var(--text); text-align: left; background: transparent; border: 0; cursor: pointer; }
+.fs-report-row:hover { background: var(--surface-alt); }
+.fs-report-title { flex: 1; min-width: 0; }
+.fs-report-title strong, .fs-report-score strong { display: block; font-size: 13px; }
+.fs-report-title small, .fs-report-score small { color: var(--text-muted); font-size: 11px; }
+.fs-report-score { text-align: right; font-variant-numeric: tabular-nums; }
+.fs-report-score strong { font-size: 16px; }
+.fs-question-list { padding: 4px 14px 12px 40px; }
+.fs-question-list li { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--card-border); }
+.fs-question-list strong { display: block; font-size: 13px; font-weight: 500; }
+.fs-question-list small { display: block; color: var(--text-muted); font-size: 12px; }
+.fs-checkin { margin-top: 2px; font-style: italic; }
+.fs-mark { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; }
+.fs-mark.yes { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
+.fs-mark.no { color: var(--fs-low); background: color-mix(in srgb, var(--fs-low) 14%, transparent); }
+.fs-draft-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; background: var(--surface-alt); border-radius: 8px; font-size: 13px; }
+.fs-draft-list li + li { margin-top: 6px; }
+.fs-draft-list small { color: var(--text-muted); }
+
+@media (max-width: 1100px) {
+  .fd-metrics.fd-metrics-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 18px; }
+  .fd-metrics.fd-metrics-5 > div:nth-child(4) { border-left: 0; }
+}
+@media (max-width: 760px) {
+  .fd-metrics.fd-metrics-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fd-metrics.fd-metrics-5 > div { border-left: 0 !important; }
+  .fs-grid { grid-template-columns: 1fr; }
+  .fs-report-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fs-gradebook .fs-sticky { min-width: 160px; }
+  .fs-stack { width: 140px; }
+}
+
+/* Beat the base .faculty-app .fd-table rules (higher specificity; this file loads first). */
+.faculty-app .fd-table.fs-gradebook { width: auto; min-width: 100%; border-collapse: separate; }
+.faculty-app .fd-table.fs-gradebook :is(th, td) { padding: 0; border-top: 0; border-bottom: 1px solid var(--card-border); vertical-align: top; }
+.faculty-app .fd-table.fs-gradebook thead th { position: sticky; top: 0; z-index: 2; padding: 12px 14px; background: var(--surface); vertical-align: bottom; }
+.faculty-app .fd-table.fs-gradebook .fs-sticky { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+.faculty-app .fd-table.fs-gradebook thead .fs-sticky { z-index: 3; padding-left: 12px; }
+.faculty-app .fd-table.fs-gradebook tbody td.fd-numeric { padding: 10px 14px; vertical-align: middle; }
+.faculty-app .fd-table.fs-gradebook tbody .fs-sticky { vertical-align: middle; }
+.faculty-app .fd-table.fs-gradebook tfoot :is(th, td) { padding: 10px 14px; background: var(--surface-alt); color: var(--text); font-size: 12px; }
+.faculty-app .fd-table.fs-gradebook tbody tr:last-child :is(th, td) { border-bottom: 1px solid var(--border); }
+.faculty-app .fd-table.fs-gradebook .fs-cell { min-height: 0; }
+.faculty-app .fd-table.fs-table td { vertical-align: middle; }
+
+@media (max-width: 760px) {
+  /* Score tables stay tables and scroll sideways instead of collapsing into cards. */
+  .faculty-app .fd-table-wrap:has(.fs-table) { overflow-x: auto; }
+  .faculty-app .fd-table.fs-table { display: table; min-width: 640px; }
+  .faculty-app .fd-table.fs-table tbody { display: table-row-group; }
+  .faculty-app .fd-table.fs-table thead { display: table-header-group; }
+  .faculty-app .fd-table.fs-table tr { display: table-row; padding: 0; }
+  .faculty-app .fd-table.fs-table td { display: table-cell; padding: 12px 8px !important; border-top: 1px solid var(--card-border); }
+  .faculty-app .fd-table.fs-table .fd-numeric { text-align: right; }
+  .faculty-app .fd-table.fs-gradebook td { padding: 0 !important; }
+  /* Overview progress table gained an Avg score column; relabel the mobile card cells. */
+  .faculty-app .fd-progress-table td:nth-child(4) { grid-column: 2; text-align: right !important; }
+  .faculty-app .fd-progress-table td:nth-child(4)::before { content: 'Avg score: '; color: var(--text-muted); }
+  .faculty-app .fd-progress-table td:nth-child(5) { grid-column: 1; font-size: 12px; color: var(--text); }
+  .faculty-app .fd-progress-table td:nth-child(5)::before { content: 'Baseline: '; color: var(--text-muted); }
+  .faculty-app .fd-progress-table td:nth-child(6) { grid-column: 2; text-align: right; font-size: 11px; color: var(--text-muted); }
+  .faculty-app .fd-progress-table td:nth-child(6)::before { content: 'Active: '; }
+}
+
+/* Histogram: baseline under the bars, labels below it. Report spacing beats `.faculty-app :is(h3, p) { margin: 0 }`. */
+.faculty-app .fs-histogram { grid-template-rows: 1fr; height: auto; border-bottom: 0; }
+.faculty-app .fs-hist-col { grid-template-rows: 18px 170px auto; }
+.faculty-app .fs-hist-track { max-width: none; justify-content: center; border-bottom: 1px solid var(--border); }
+.faculty-app .fs-hist-bar { max-width: 56px; }
+.faculty-app .fs-hist-label { padding-top: 6px; transform: none; }
+.faculty-app .fs-hist-value { color: var(--text); }
+.faculty-app .fs-q small { display: block; max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.faculty-app .fs-report-heading { margin: 24px 0 10px; }
+.faculty-app .fs-report .fd-form-note { margin-top: 16px; }
+
+/* Difficulty tag in gradebook cells */
+.faculty-app .fs-difficulty { margin-top: 3px; padding: 1px 7px; color: var(--text-muted); background: var(--surface-alt); border: 1px solid var(--card-border); border-radius: 999px; font-size: 11px; line-height: 1.5; }
+
+/* Sector summary gradebook, Overview "Scores by sector", grouped student report */
+.fs-crumb { margin-bottom: 6px; font-size: 12px; }
+.fs-col-button { display: grid; gap: 2px; padding: 0; color: inherit; text-align: left; background: transparent; border: 0; cursor: pointer; }
+.fs-col-button .fs-col-title { display: inline-flex; align-items: center; gap: 4px; }
+.fs-col-button:hover .fs-col-title { color: var(--primary); }
+.fs-mini-track { display: block; width: 88px; height: 4px; margin-top: 4px; overflow: hidden; background: var(--fs-track); border-radius: 4px; }
+.fs-mini-track span { display: block; height: 100%; background: var(--fs-series-1); border-radius: 4px; }
+.fd-sector-scores { margin-bottom: var(--fd-gap); }
+.fd-sector-missions { display: block; color: var(--text-muted); font-size: 11px; }
+.fd-sector-progress { display: inline-flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.fd-sector-progress progress { width: 120px; }
+.fs-insights-head { display: flex; flex-wrap: wrap; gap: 12px; }
+.fs-insights-head .fs-track-picker { flex: 1 1 160px; max-width: 220px; }
+.fs-insights-head .fs-track-mission { flex: 2 1 260px; max-width: 420px; }
+.fs-report-sector + .fs-report-sector { margin-top: 18px; }
+.fs-report-sector-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--card-border); font-size: 13px; }
+.fs-report-sector-head span { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.faculty-app .fs-filters select { width: auto; min-width: 200px; max-width: 260px; }
+.faculty-app .fd-table.fs-gradebook.fs-summary thead th:not(.fs-sticky) { min-width: 128px; }
+.faculty-app .fd-table.fs-gradebook.fs-summary .fs-cell { padding: 10px 12px; }
+
+/* Centre every number/data column; the first (name/question) column stays left-aligned. */
+.faculty-app .fd-table.fs-centered :is(th, td):not(:first-child) { text-align: center; }
+.faculty-app .fd-table.fs-centered .fs-stack { margin-inline: auto; }
+.faculty-app .fd-table.fs-centered .fs-wrong { justify-items: center; margin-inline: auto; }
+.faculty-app .fd-table.fs-centered .fd-sector-progress { justify-content: center; }
+.faculty-app .fd-table.fs-centered td:not(:first-child) .fd-person { justify-content: center; }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 
-export function Modal({ title, description, children, onClose }) {
+export function Modal({ title, description, children, onClose, wide = false }) {
   const ref = useRef(null);
   const returnFocus = useRef(document.activeElement);
   useEffect(() => {
@@ -10,7 +10,7 @@ export function Modal({ title, description, children, onClose }) {
     dialog.querySelector('input, textarea, select')?.focus();
     return () => { dialog.close(); returnFocus.current?.focus(); };
   }, []);
-  return <dialog className="fd-dialog" ref={ref} aria-labelledby="fd-dialog-title" aria-describedby={description ? 'fd-dialog-description' : undefined} onCancel={onClose} onClick={event => {
+  return <dialog className={`fd-dialog${wide ? ' fd-dialog-wide' : ''}`} ref={ref} aria-labelledby="fd-dialog-title" aria-describedby={description ? 'fd-dialog-description' : undefined} onCancel={onClose} onClick={event => {
     if (event.target !== ref.current) return;
     const bounds = ref.current.getBoundingClientRect();
     if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
