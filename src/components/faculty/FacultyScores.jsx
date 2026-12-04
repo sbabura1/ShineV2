@@ -3,7 +3,7 @@ import { AlertTriangle, Check, ChevronDown, ChevronRight, Download, Search, X } 
 import { Avatar, Empty, Status } from './FacultyViews';
 import { activityLabel } from './facultyData';
 import {
-  DIFFICULTY, DIFFICULTY_SHORT, LOW_SCORE, connectedStudents, firstPercent, gradebookCsv, isScored, itemAnalysis,
+  DIFFICULTY, LOW_SCORE, connectedStudents, firstPercent, gradebookCsv, isScored, itemAnalysis,
   mean, missionCell, missionColumns, percentLabel, reflectionSummary, results, studentSummary, trackOptions, trackStats,
 } from './scoreStats';
 import './faculty-scores.css';
@@ -67,7 +67,7 @@ export function Gradebook({ classroom, onSelectStudent }) {
               const cell = missionCell(student, column);
               const score = value(cell.best);
               return <td key={column.key}><button className="fs-cell" onClick={() => onSelectStudent(student, column)} aria-label={`${student.name}, ${column.title}: ${score == null ? (cell.pending ? 'awaiting review' : cell.draft ? 'in progress' : 'not started') : percentLabel(score)}`}>
-                {score != null ? <><strong>{percentLabel(score)}{score < LOW_SCORE && <LowFlag />}</strong><small>{mode === 'final' && cell.best.firstAttempt ? `1st ${percentLabel(firstPercent(cell.best))} · ` : ''}{DIFFICULTY_SHORT[cell.best.difficulty]}{cell.best.reviewStatus === 'OPEN' ? ' · reviewing' : ''}</small></>
+                {score != null ? <><strong>{percentLabel(score)}{score < LOW_SCORE && <LowFlag />}</strong><small>{mode === 'final' && cell.best.firstAttempt ? `1st ${percentLabel(firstPercent(cell.best))}${cell.best.reviewStatus === 'OPEN' ? ' · ' : ''}` : ''}{cell.best.reviewStatus === 'OPEN' ? 'reviewing' : ''}</small><span className="fs-difficulty">{DIFFICULTY[cell.best.difficulty]}</span></>
                   : cell.pending ? <span className="fd-status">Awaiting review</span>
                   : cell.draft ? <small>In progress · {cell.draft.answeredCount} answered</small>
                   : <span className="fs-empty-cell" aria-hidden="true">—</span>}
@@ -81,7 +81,7 @@ export function Gradebook({ classroom, onSelectStudent }) {
           return <td key={column.key}><strong>{percentLabel(mean(values))}</strong><small>{values.length}/{students.length} submitted</small></td>;
         })}<td className="fd-numeric"><strong>{percentLabel(mean(students.map(student => mean(shown.map(column => value(missionCell(student, column).best)).filter(item => item != null))).filter(item => item != null)))}</strong></td></tr></tfoot>
       </table></div>}
-    <p className="fd-panel-footnote">B, I and A are Beginner, Intermediate and Advanced. “Reviewing” means the student has not finished their retakes yet. A dash means not started. <AlertTriangle size={12} aria-hidden="true" /> marks scores below {LOW_SCORE}%.</p>
+    <p className="fd-panel-footnote">The tag under each score is the difficulty the student chose. “Reviewing” means the student has not finished their retakes yet. A dash means not started. <AlertTriangle size={12} aria-hidden="true" /> marks scores below {LOW_SCORE}%.</p>
   </section>;
 }
 

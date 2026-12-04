@@ -181,3 +181,6 @@ html[data-theme="dark"] .faculty-app {
 .faculty-app .fs-q small { display: block; max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .faculty-app .fs-report-heading { margin: 24px 0 10px; }
 .faculty-app .fs-report .fd-form-note { margin-top: 16px; }
+
+/* Difficulty tag in gradebook cells */
+.faculty-app .fs-difficulty { margin-top: 3px; padding: 1px 7px; color: var(--text-muted); background: var(--surface-alt); border: 1px solid var(--card-border); border-radius: 999px; font-size: 11px; line-height: 1.5; }
