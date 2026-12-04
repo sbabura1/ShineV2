@@ -65,7 +65,7 @@ function SectorScores({ classroom, onOpenSector }) {
   if (!groups.length) return null;
   return <section className="fd-panel fd-sector-scores" aria-labelledby="fd-sector-scores-title"><div className="fd-section-heading"><h2 id="fd-sector-scores-title">Scores by sector</h2><span>{groups.length} {groups.length === 1 ? 'sector' : 'sectors'}</span></div>
     <p className="fd-section-description">Class average and progress in each sector. Open one to see its missions in the Gradebook.</p>
-    <div className="fd-table-wrap"><table className="fd-table fs-table"><thead><tr><th scope="col">Sector</th><th scope="col" className="fd-numeric">Class average</th><th scope="col">Missions submitted</th><th scope="col" className="fd-numeric">Students started</th><th scope="col" className="fd-numeric">Below {LOW_SCORE}%</th><th><span className="fd-sr-only">Open</span></th></tr></thead>
+    <div className="fd-table-wrap"><table className="fd-table fs-table fs-centered"><thead><tr><th scope="col">Sector</th><th scope="col" className="fd-numeric">Class average</th><th scope="col">Missions submitted</th><th scope="col" className="fd-numeric">Students started</th><th scope="col" className="fd-numeric">Below {LOW_SCORE}%</th><th><span className="fd-sr-only">Open</span></th></tr></thead>
       <tbody>{groups.map(group => {
         const stats = sectorClassStats(classroom, group);
         return <tr key={group.sectorId}><td><strong>{group.sectorName}</strong><small className="fd-sector-missions">{group.columns.length} missions</small></td>

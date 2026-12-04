@@ -205,3 +205,10 @@ html[data-theme="dark"] .faculty-app {
 .faculty-app .fs-filters select { width: auto; min-width: 200px; max-width: 260px; }
 .faculty-app .fd-table.fs-gradebook.fs-summary thead th:not(.fs-sticky) { min-width: 128px; }
 .faculty-app .fd-table.fs-gradebook.fs-summary .fs-cell { padding: 10px 12px; }
+
+/* Centre every number/data column; the first (name/question) column stays left-aligned. */
+.faculty-app .fd-table.fs-centered :is(th, td):not(:first-child) { text-align: center; }
+.faculty-app .fd-table.fs-centered .fs-stack { margin-inline: auto; }
+.faculty-app .fd-table.fs-centered .fs-wrong { justify-items: center; margin-inline: auto; }
+.faculty-app .fd-table.fs-centered .fd-sector-progress { justify-content: center; }
+.faculty-app .fd-table.fs-centered td:not(:first-child) .fd-person { justify-content: center; }

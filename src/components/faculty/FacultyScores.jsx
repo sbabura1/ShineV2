@@ -182,7 +182,7 @@ export function Insights({ classroom, onSelectStudent }) {
     </div>
     <section className="fd-panel fs-section"><div className="fd-section-heading"><div><h2>Question analysis</h2><p className="fd-section-description">{hardest ? `Hardest on first attempt: Q${hardest.number} ${hardest.label}.` : 'How the class answered each question.'}</p></div>
       <ul className="fs-legend" aria-label="Legend"><li><span className="fs-key fs-key-1" />Correct first time</li><li><span className="fs-key fs-key-2" />Correct on retake</li><li><span className="fs-key fs-key-track" />Still incorrect</li></ul></div>
-      <div className="fd-table-wrap"><table className="fd-table fs-items fs-table"><thead><tr><th scope="col">Question</th><th scope="col">Correct (of {stats.submitted})</th><th scope="col" className="fd-numeric">First time</th><th scope="col" className="fd-numeric">After retake</th><th scope="col">Most common wrong answer</th></tr></thead>
+      <div className="fd-table-wrap"><table className="fd-table fs-items fs-table fs-centered"><thead><tr><th scope="col">Question</th><th scope="col">Correct (of {stats.submitted})</th><th scope="col" className="fd-numeric">First time</th><th scope="col" className="fd-numeric">After retake</th><th scope="col">Most common wrong answer</th></tr></thead>
         <tbody>{items.map(item => {
           const first = item.total ? item.firstCorrect / item.total * 100 : 0;
           const after = item.total ? (item.firstCorrect + item.gained) / item.total * 100 : 0;
@@ -207,7 +207,7 @@ export function Insights({ classroom, onSelectStudent }) {
         <TallyBars items={reflections.strategies} total={reflections.total - reflections.skipped} bind={bind} empty="No strategies chosen yet." /></section>
     </div>
     <section className="fd-panel fs-section"><div className="fd-section-heading"><h2>Student results</h2><span>{stats.rows.length} submitted</span></div>
-      <div className="fd-table-wrap"><table className="fd-table fs-table"><thead><tr><th scope="col">Student</th><th scope="col" className="fd-numeric">First attempt</th><th scope="col" className="fd-numeric">Final</th><th scope="col" className="fd-numeric">Retakes</th><th scope="col">Review</th><th scope="col">Submitted</th><th><span className="fd-sr-only">Open</span></th></tr></thead>
+      <div className="fd-table-wrap"><table className="fd-table fs-table fs-centered"><thead><tr><th scope="col">Student</th><th scope="col" className="fd-numeric">First attempt</th><th scope="col" className="fd-numeric">Final</th><th scope="col" className="fd-numeric">Retakes</th><th scope="col">Review</th><th scope="col">Submitted</th><th><span className="fd-sr-only">Open</span></th></tr></thead>
         <tbody>{[...stats.rows].sort((a, b) => a.result.percentage - b.result.percentage).map(({ student, result }) => {
           const retaken = (result.questions || []).filter(question => question.retried);
           return <tr key={student.id}><td><div className="fd-person"><Avatar name={student.name} /><strong>{student.name}</strong></div></td>
