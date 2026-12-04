@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ArrowRight, ArrowUpRight, BookOpen, Check, ChevronRight, Copy, GraduationCap, LayoutGrid, MessageSquare, Plus, Search, Settings2, Users } from 'lucide-react';
+import { AlertTriangle, ArrowRight, ArrowUpRight, BarChart3, BookOpen, Check, ChevronRight, Copy, GraduationCap, LayoutGrid, MessageSquare, Plus, Search, Settings2, Table2, Users } from 'lucide-react';
+import { attentionList, classScoreMetrics, percentLabel, studentSummary, LOW_SCORE } from './scoreStats';
 import { classMetrics, getStudentStatus, sectors, activityLabel, discussionTime } from './facultyData';
 
-export const tabs = [{ id: 'overview', label: 'Overview', icon: LayoutGrid }, { id: 'roster', label: 'Roster', icon: Users }, { id: 'discussions', label: 'Discussions', icon: MessageSquare }, { id: 'settings', label: 'Settings', icon: Settings2 }];
+export const tabs = [{ id: 'overview', label: 'Overview', icon: LayoutGrid }, { id: 'gradebook', label: 'Gradebook', icon: Table2 }, { id: 'insights', label: 'Insights', icon: BarChart3 }, { id: 'roster', label: 'Roster', icon: Users }, { id: 'discussions', label: 'Discussions', icon: MessageSquare }, { id: 'settings', label: 'Settings', icon: Settings2 }];
 export const navigate = (id, tab = 'overview') => { window.location.hash = id ? `/faculty/${id}/${tab}` : '/faculty'; };
 const sectorName = id => sectors.find(item => item.id === id)?.name || (id ? id[0].toUpperCase() + id.slice(1) : 'Not started');
 export function Avatar({ name }) {
@@ -44,17 +45,29 @@ function ProgressTable({ classroom, onSelectStudent }) {
   const students = classroom.students.filter(item => item.connected && `${item.name} ${item.email}`.toLowerCase().includes(search.toLowerCase()) && (status === 'All students' || getStudentStatus(item) === status));
   return <section className="fd-panel fd-progress-panel"><div className="fd-section-heading"><h2>Student progress</h2><span>{students.length} {students.length === 1 ? 'student' : 'students'}</span></div>
     <div className="fd-toolbar"><label className="fd-search"><Search size={17} /><span className="fd-sr-only">Search student progress</span><input placeholder="Search students…" value={search} onChange={event => setSearch(event.target.value)} /></label><label><span className="fd-sr-only">Progress status</span><select aria-label="Progress status" value={status} onChange={event => setStatus(event.target.value)}><option>All students</option><option>In progress</option><option>Check in</option><option>Not started</option></select></label></div>
-    {students.length ? <div className="fd-table-wrap"><table className="fd-table fd-progress-table"><thead><tr><th>Student</th><th>Status</th><th className="fd-numeric">Missions</th><th className="fd-numeric">Accuracy</th><th>Last active</th><th><span className="fd-sr-only">Action</span></th></tr></thead><tbody>{students.map(student => <tr key={student.id}><td><div className="fd-person"><Avatar name={student.name} /><span><strong>{student.name}</strong><small>{sectorName(student.sector)}</small></span></div></td><td><Status student={student} /></td><td className="fd-numeric">{student.missions}</td><td className="fd-numeric">{student.accuracy === null ? '—' : `${student.accuracy}%`}</td><td>{activityLabel(student.lastActive)}</td><td><button className="fd-icon-button" aria-label={`View ${student.name}`} onClick={() => onSelectStudent(student)}><ChevronRight size={18} /></button></td></tr>)}</tbody></table></div> : <Empty title={search || status !== 'All students' ? 'No matching students' : 'Your class is ready'}>{search || status !== 'All students' ? 'Try a different name or status.' : 'Share your class code to welcome your first students.'}</Empty>}
+    {students.length ? <div className="fd-table-wrap"><table className="fd-table fd-progress-table"><thead><tr><th>Student</th><th>Status</th><th className="fd-numeric">Missions</th><th className="fd-numeric">Avg score</th><th className="fd-numeric">Baseline</th><th>Last active</th><th><span className="fd-sr-only">Action</span></th></tr></thead><tbody>{students.map(student => <tr key={student.id}><td><div className="fd-person"><Avatar name={student.name} /><span><strong>{student.name}</strong><small>{sectorName(student.sector)}</small></span></div></td><td><Status student={student} /></td><td className="fd-numeric">{student.missions}</td><td className="fd-numeric">{percentLabel(studentSummary(student).average)}</td><td className="fd-numeric">{student.accuracy === null ? '—' : `${student.accuracy}%`}</td><td>{activityLabel(student.lastActive)}</td><td><button className="fd-icon-button" aria-label={`View ${student.name}`} onClick={() => onSelectStudent(student)}><ChevronRight size={18} /></button></td></tr>)}</tbody></table></div> : <Empty title={search || status !== 'All students' ? 'No matching students' : 'Your class is ready'}>{search || status !== 'All students' ? 'Try a different name or status.' : 'Share your class code to welcome your first students.'}</Empty>}
     <p className="fd-panel-footnote">Check-ins are coaching prompts, not grades. A dash means no assessment recorded.</p>
+  </section>;
+}
+
+function AttentionPanel({ classroom, onSelectStudent }) {
+  const list = attentionList(classroom);
+  if (!list.length) return null;
+  return <section className="fd-panel fd-attention" aria-labelledby="fd-attention-title"><div className="fd-section-heading"><h2 id="fd-attention-title"><AlertTriangle size={17} aria-hidden="true" /> May need support</h2><span>{list.length} {list.length === 1 ? 'student' : 'students'}</span></div>
+    <p className="fd-section-description">Scores below {LOW_SCORE}%, no recent activity, or a check-in that says a concept is still confusing.</p>
+    <ul className="fd-attention-list">{list.slice(0, 6).map(({ student, reasons }) => <li key={student.id}><button onClick={() => onSelectStudent(student)}><span className="fd-person"><Avatar name={student.name} /><span><strong>{student.name}</strong><small>{reasons.join(' · ')}</small></span></span><ChevronRight size={17} /></button></li>)}</ul>
+    {list.length > 6 && <p className="fd-panel-footnote">{list.length - 6} more in the Gradebook.</p>}
   </section>;
 }
 
 export function Overview({ classroom, onSelectStudent }) {
   const sectorOptions = classroom.sectors || sectors;
   const metrics = classMetrics(classroom);
+  const scores = classScoreMetrics(classroom);
   const connected = classroom.students.filter(item => item.connected);
   return <>
-    <dl className="fd-metrics"><div><dt>Students</dt><dd>{metrics.students}</dd><small>{metrics.invited} invitations pending</small></div><div><dt>Missions completed</dt><dd>{metrics.missions}</dd><small>Across this class</small></div><div><dt>Baseline accuracy</dt><dd>{metrics.accuracy === null ? '—' : `${metrics.accuracy}%`}</dd><small>{metrics.assessed} students assessed</small></div><div><dt>Discussion posts</dt><dd>{classroom.discussions.length}</dd><small>{metrics.needsReview} awaiting your review</small></div></dl>
+    <dl className="fd-metrics fd-metrics-5"><div><dt>Students</dt><dd>{metrics.students}</dd><small>{metrics.invited} invitations pending</small></div><div><dt>Missions completed</dt><dd>{metrics.missions}</dd><small>{scores.submissions} scored submissions</small></div><div><dt>Average mission score</dt><dd>{percentLabel(scores.averageFinal)}</dd><small>First attempt {percentLabel(scores.averageFirst)}</small></div><div><dt>Baseline accuracy</dt><dd>{metrics.accuracy === null ? '—' : `${metrics.accuracy}%`}</dd><small>{metrics.assessed} students assessed</small></div><div><dt>Discussion posts</dt><dd>{classroom.discussions.length}</dd><small>{metrics.needsReview} awaiting your review</small></div></dl>
+    <AttentionPanel classroom={classroom} onSelectStudent={onSelectStudent} />
     <div className="fd-overview-grid"><ProgressTable classroom={classroom} onSelectStudent={onSelectStudent} /><aside className="fd-panel fd-sector-panel"><div className="fd-section-heading"><h2>Sector activity</h2><BookOpen size={18} /></div><p className="fd-section-description">Where your students are exploring.</p><div className="fd-sector-list">{classroom.monitored.map(id => {
       const count = connected.filter(student => student.sectorsStarted?.includes(id)).length;
       return <div key={id} className="fd-sector"><div><strong>{sectorName(id)}</strong><span>{count}/{metrics.students}</span></div><p>{sectorOptions.find(item => item.id === id)?.description}</p><progress max={metrics.students || 1} value={count} aria-label={`${sectorName(id)} students started`} /></div>;
