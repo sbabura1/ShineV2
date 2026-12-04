@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AlertTriangle, ArrowRight, ArrowUpRight, BarChart3, BookOpen, Check, ChevronRight, Copy, GraduationCap, LayoutGrid, MessageSquare, Plus, Search, Settings2, Table2, Users } from 'lucide-react';
-import { attentionList, classScoreMetrics, percentLabel, studentSummary, LOW_SCORE } from './scoreStats';
+import { attentionList, classScoreMetrics, missionColumns, percentLabel, sectorClassStats, sectorGroups, studentSummary, LOW_SCORE } from './scoreStats';
 import { classMetrics, getStudentStatus, sectors, activityLabel, discussionTime } from './facultyData';
 
 export const tabs = [{ id: 'overview', label: 'Overview', icon: LayoutGrid }, { id: 'gradebook', label: 'Gradebook', icon: Table2 }, { id: 'insights', label: 'Insights', icon: BarChart3 }, { id: 'roster', label: 'Roster', icon: Users }, { id: 'discussions', label: 'Discussions', icon: MessageSquare }, { id: 'settings', label: 'Settings', icon: Settings2 }];
@@ -60,7 +60,25 @@ function AttentionPanel({ classroom, onSelectStudent }) {
   </section>;
 }
 
-export function Overview({ classroom, onSelectStudent }) {
+function SectorScores({ classroom, onOpenSector }) {
+  const groups = sectorGroups(missionColumns(classroom));
+  if (!groups.length) return null;
+  return <section className="fd-panel fd-sector-scores" aria-labelledby="fd-sector-scores-title"><div className="fd-section-heading"><h2 id="fd-sector-scores-title">Scores by sector</h2><span>{groups.length} {groups.length === 1 ? 'sector' : 'sectors'}</span></div>
+    <p className="fd-section-description">Class average and progress in each sector. Open one to see its missions in the Gradebook.</p>
+    <div className="fd-table-wrap"><table className="fd-table fs-table"><thead><tr><th scope="col">Sector</th><th scope="col" className="fd-numeric">Class average</th><th scope="col">Missions submitted</th><th scope="col" className="fd-numeric">Students started</th><th scope="col" className="fd-numeric">Below {LOW_SCORE}%</th><th><span className="fd-sr-only">Open</span></th></tr></thead>
+      <tbody>{groups.map(group => {
+        const stats = sectorClassStats(classroom, group);
+        return <tr key={group.sectorId}><td><strong>{group.sectorName}</strong><small className="fd-sector-missions">{group.columns.length} missions</small></td>
+          <td className="fd-numeric"><strong>{percentLabel(stats.average)}</strong></td>
+          <td><span className="fd-sector-progress"><progress max={stats.possible || 1} value={stats.submitted} aria-label={`${group.sectorName} missions submitted`} /><span>{stats.submitted}/{stats.possible}</span></span></td>
+          <td className="fd-numeric">{stats.started}/{stats.students}</td>
+          <td className="fd-numeric">{stats.below ? <span className="fd-status fd-status-warning">{stats.below}</span> : 0}</td>
+          <td><button className="fd-icon-button" aria-label={`Open ${group.sectorName} in the gradebook`} onClick={() => onOpenSector(group.sectorId)}><ChevronRight size={18} /></button></td></tr>;
+      })}</tbody></table></div>
+  </section>;
+}
+
+export function Overview({ classroom, onSelectStudent, onOpenSector }) {
   const sectorOptions = classroom.sectors || sectors;
   const metrics = classMetrics(classroom);
   const scores = classScoreMetrics(classroom);
@@ -68,6 +86,7 @@ export function Overview({ classroom, onSelectStudent }) {
   return <>
     <dl className="fd-metrics fd-metrics-5"><div><dt>Students</dt><dd>{metrics.students}</dd><small>{metrics.invited} invitations pending</small></div><div><dt>Missions completed</dt><dd>{metrics.missions}</dd><small>{scores.submissions} scored submissions</small></div><div><dt>Average mission score</dt><dd>{percentLabel(scores.averageFinal)}</dd><small>First attempt {percentLabel(scores.averageFirst)}</small></div><div><dt>Baseline accuracy</dt><dd>{metrics.accuracy === null ? '—' : `${metrics.accuracy}%`}</dd><small>{metrics.assessed} students assessed</small></div><div><dt>Discussion posts</dt><dd>{classroom.discussions.length}</dd><small>{metrics.needsReview} awaiting your review</small></div></dl>
     <AttentionPanel classroom={classroom} onSelectStudent={onSelectStudent} />
+    <SectorScores classroom={classroom} onOpenSector={onOpenSector} />
     <div className="fd-overview-grid"><ProgressTable classroom={classroom} onSelectStudent={onSelectStudent} /><aside className="fd-panel fd-sector-panel"><div className="fd-section-heading"><h2>Sector activity</h2><BookOpen size={18} /></div><p className="fd-section-description">Where your students are exploring.</p><div className="fd-sector-list">{classroom.monitored.map(id => {
       const count = connected.filter(student => student.sectorsStarted?.includes(id)).length;
       return <div key={id} className="fd-sector"><div><strong>{sectorName(id)}</strong><span>{count}/{metrics.students}</span></div><p>{sectorOptions.find(item => item.id === id)?.description}</p><progress max={metrics.students || 1} value={count} aria-label={`${sectorName(id)} students started`} /></div>;

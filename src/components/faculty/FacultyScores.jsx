@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Check, ChevronDown, ChevronRight, Download, Search, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, ChevronDown, ChevronRight, Download, Search, X } from 'lucide-react';
 import { Avatar, Empty, Status } from './FacultyViews';
 import { activityLabel } from './facultyData';
 import {
   DIFFICULTY, LOW_SCORE, connectedStudents, firstPercent, gradebookCsv, isScored, itemAnalysis,
-  mean, missionCell, missionColumns, percentLabel, reflectionSummary, results, studentSummary, trackOptions, trackStats,
+  mean, missionCell, missionColumns, percentLabel, reflectionSummary, results, sectorCell, sectorClassStats, sectorGroups, studentSummary, trackOptions, trackStats,
 } from './scoreStats';
 import './faculty-scores.css';
 
@@ -28,60 +28,80 @@ function useTooltip() {
 function LowFlag() { return <span className="fs-low" title={`Below ${LOW_SCORE}%`}><AlertTriangle size={13} aria-hidden="true" /><span className="fd-sr-only">Below {LOW_SCORE}%</span></span>; }
 
 // ---------- Gradebook ----------
-export function Gradebook({ classroom, onSelectStudent }) {
+// Starts as one column per sector (average + missions submitted); a sector header opens its missions.
+export function Gradebook({ classroom, sector: focus, onSelectStudent, onFocusSector }) {
   const columns = useMemo(() => missionColumns(classroom), [classroom]);
+  const groups = useMemo(() => sectorGroups(columns), [columns]);
   const [search, setSearch] = useState('');
-  const [sector, setSector] = useState('all');
   const [mode, setMode] = useState('final');
-  const shown = columns.filter(column => sector === 'all' || column.sectorId === sector);
-  const sectorIds = [...new Set(columns.map(column => column.sectorId))];
+  const group = groups.find(item => item.sectorId === focus) || null;
   const students = connectedStudents(classroom).filter(student => `${student.name} ${student.email}`.toLowerCase().includes(search.toLowerCase()));
   const value = result => result ? (mode === 'final' ? result.percentage : firstPercent(result)) : null;
+  const studentAverage = student => mean((group ? group.columns : columns).map(column => value(missionCell(student, column).best)).filter(item => item != null));
   const exportCsv = () => {
-    const url = URL.createObjectURL(new Blob([gradebookCsv(classroom, shown)], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a'); link.href = url; link.download = `${classroom.course.replace(/[^a-z0-9]/gi, '-')}-gradebook.csv`; link.click();
+    const url = URL.createObjectURL(new Blob([gradebookCsv(classroom, group ? group.columns : columns)], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a'); link.href = url; link.download = `${classroom.course.replace(/[^a-z0-9]/gi, '-')}-${group ? group.sectorId : 'all'}-gradebook.csv`; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  return <section className="fd-panel"><div className="fd-section-heading"><div><h2>Gradebook</h2><p className="fd-section-description">Mission scores for every student. Each cell shows the best score across difficulties.</p></div>
+  const studentHeader = student => <th scope="row" className="fs-sticky"><button className="fs-student-link" onClick={() => onSelectStudent(student)}><span className="fd-person"><Avatar name={student.name} /><span><strong>{student.name}</strong><small>{activityLabel(student.lastActive)}</small></span></span></button></th>;
+  return <section className="fd-panel"><div className="fd-section-heading"><div>
+      {group && <button className="fd-text-button fs-crumb" onClick={() => onFocusSector(null)}><ArrowLeft size={15} />All sectors</button>}
+      <h2>{group ? `${group.sectorName} gradebook` : 'Gradebook'}</h2>
+      <p className="fd-section-description">{group ? `Every ${group.sectorName} mission. Each cell shows the student's best score across difficulties.` : 'Each sector shows the student\'s average across its missions. Open a sector to see its missions.'}</p></div>
     <button className="fd-button fd-secondary" onClick={exportCsv} disabled={!students.length}><Download size={16} />Export CSV</button></div>
     <div className="fd-toolbar">
       <label className="fd-search"><Search size={17} /><span className="fd-sr-only">Search students</span><input placeholder="Search students…" value={search} onChange={event => setSearch(event.target.value)} /></label>
       <div className="fs-filters">
-        {sectorIds.length > 1 && <select aria-label="Filter by sector" value={sector} onChange={event => setSector(event.target.value)}><option value="all">All sectors</option>{sectorIds.map(id => <option key={id} value={id}>{columns.find(column => column.sectorId === id).sectorName}</option>)}</select>}
+        {groups.length > 1 && <select aria-label="Sector" value={group ? group.sectorId : 'all'} onChange={event => onFocusSector(event.target.value === 'all' ? null : event.target.value)}><option value="all">All sectors (summary)</option>{groups.map(item => <option key={item.sectorId} value={item.sectorId}>{item.sectorName}</option>)}</select>}
         <div className="fs-segmented" role="group" aria-label="Score shown">
           <button type="button" aria-pressed={mode === 'final'} onClick={() => setMode('final')}>Final score</button>
           <button type="button" aria-pressed={mode === 'first'} onClick={() => setMode('first')}>First attempt</button>
         </div>
       </div>
     </div>
-    {!shown.length ? <Empty title="No missions yet">Allow a sector in class settings to see its missions here.</Empty>
+    {!columns.length ? <Empty title="No missions yet">Allow a sector in class settings to see its missions here.</Empty>
       : !students.length ? <Empty title={search ? 'No matching students' : 'No connected students yet'}>{search ? 'Try a different name.' : 'Scores appear once students join with your class code and submit missions.'}</Empty>
-      : <div className="fd-table-wrap fs-grade-wrap"><table className="fd-table fs-gradebook fs-table">
-        <thead><tr><th scope="col" className="fs-sticky">Student</th>{shown.map(column => <th scope="col" key={column.key}><span className="fs-col-sector">{column.sectorName} · Mission {column.number}</span><span className="fs-col-title">{column.title}</span></th>)}<th scope="col" className="fd-numeric">Average</th></tr></thead>
-        <tbody>{students.map(student => {
-          const values = shown.map(column => value(missionCell(student, column).best)).filter(item => item != null);
-          const average = mean(values);
-          return <tr key={student.id}>
-            <th scope="row" className="fs-sticky"><button className="fs-student-link" onClick={() => onSelectStudent(student)}><span className="fd-person"><Avatar name={student.name} /><span><strong>{student.name}</strong><small>{activityLabel(student.lastActive)}</small></span></span></button></th>
-            {shown.map(column => {
-              const cell = missionCell(student, column);
-              const score = value(cell.best);
-              return <td key={column.key}><button className="fs-cell" onClick={() => onSelectStudent(student, column)} aria-label={`${student.name}, ${column.title}: ${score == null ? (cell.pending ? 'awaiting review' : cell.draft ? 'in progress' : 'not started') : percentLabel(score)}`}>
-                {score != null ? <><strong>{percentLabel(score)}{score < LOW_SCORE && <LowFlag />}</strong><small>{mode === 'final' && cell.best.firstAttempt ? `1st ${percentLabel(firstPercent(cell.best))}${cell.best.reviewStatus === 'OPEN' ? ' · ' : ''}` : ''}{cell.best.reviewStatus === 'OPEN' ? 'reviewing' : ''}</small><span className="fs-difficulty">{DIFFICULTY[cell.best.difficulty]}</span></>
-                  : cell.pending ? <span className="fd-status">Awaiting review</span>
-                  : cell.draft ? <small>In progress · {cell.draft.answeredCount} answered</small>
-                  : <span className="fs-empty-cell" aria-hidden="true">—</span>}
-              </button></td>;
-            })}
-            <td className="fd-numeric"><strong>{percentLabel(average)}</strong></td>
-          </tr>;
-        })}</tbody>
-        <tfoot><tr><th scope="row" className="fs-sticky">Class average</th>{shown.map(column => {
+      : group ? <div className="fd-table-wrap fs-grade-wrap"><table className="fd-table fs-gradebook fs-table">
+        <thead><tr><th scope="col" className="fs-sticky">Student</th>{group.columns.map(column => <th scope="col" key={column.key}><span className="fs-col-sector">Mission {column.number}</span><span className="fs-col-title">{column.title}</span></th>)}<th scope="col" className="fd-numeric">{group.sectorName} average</th></tr></thead>
+        <tbody>{students.map(student => <tr key={student.id}>
+          {studentHeader(student)}
+          {group.columns.map(column => {
+            const cell = missionCell(student, column);
+            const score = value(cell.best);
+            return <td key={column.key}><button className="fs-cell" onClick={() => onSelectStudent(student, column)} aria-label={`${student.name}, ${column.title}: ${score == null ? (cell.pending ? 'awaiting review' : cell.draft ? 'in progress' : 'not started') : `${percentLabel(score)}, ${DIFFICULTY[cell.best.difficulty]}`}`}>
+              {score != null ? <><strong>{percentLabel(score)}{score < LOW_SCORE && <LowFlag />}</strong><small>{mode === 'final' && cell.best.firstAttempt ? `1st ${percentLabel(firstPercent(cell.best))}${cell.best.reviewStatus === 'OPEN' ? ' · ' : ''}` : ''}{cell.best.reviewStatus === 'OPEN' ? 'reviewing' : ''}</small><span className="fs-difficulty">{DIFFICULTY[cell.best.difficulty]}</span></>
+                : cell.pending ? <span className="fd-status">Awaiting review</span>
+                : cell.draft ? <small>In progress · {cell.draft.answeredCount} answered</small>
+                : <span className="fs-empty-cell" aria-hidden="true">—</span>}
+            </button></td>;
+          })}
+          <td className="fd-numeric"><strong>{percentLabel(studentAverage(student))}</strong></td>
+        </tr>)}</tbody>
+        <tfoot><tr><th scope="row" className="fs-sticky">Class average</th>{group.columns.map(column => {
           const values = students.map(student => value(missionCell(student, column).best)).filter(item => item != null);
           return <td key={column.key}><strong>{percentLabel(mean(values))}</strong><small>{values.length}/{students.length} submitted</small></td>;
-        })}<td className="fd-numeric"><strong>{percentLabel(mean(students.map(student => mean(shown.map(column => value(missionCell(student, column).best)).filter(item => item != null))).filter(item => item != null)))}</strong></td></tr></tfoot>
+        })}<td className="fd-numeric"><strong>{percentLabel(mean(students.map(studentAverage).filter(item => item != null)))}</strong></td></tr></tfoot>
+      </table></div>
+      : <div className="fd-table-wrap fs-grade-wrap"><table className="fd-table fs-gradebook fs-summary fs-table">
+        <thead><tr><th scope="col" className="fs-sticky">Student</th>{groups.map(item => <th scope="col" key={item.sectorId}><button className="fs-col-button" onClick={() => onFocusSector(item.sectorId)} aria-label={`Open ${item.sectorName} missions`}><span className="fs-col-sector">{item.columns.length} missions</span><span className="fs-col-title">{item.sectorName} <ChevronRight size={14} aria-hidden="true" /></span></button></th>)}<th scope="col" className="fd-numeric">Overall average</th></tr></thead>
+        <tbody>{students.map(student => <tr key={student.id}>
+          {studentHeader(student)}
+          {groups.map(item => {
+            const cell = sectorCell(student, item, mode);
+            return <td key={item.sectorId}><button className="fs-cell" onClick={() => onFocusSector(item.sectorId)} aria-label={`${student.name}, ${item.sectorName}: ${cell.average == null ? 'no scores' : percentLabel(cell.average)}, ${cell.completed} of ${cell.total} missions`}>
+              {cell.average != null ? <strong>{percentLabel(cell.average)}{cell.average < LOW_SCORE && <LowFlag />}</strong> : <span className="fs-empty-cell" aria-hidden="true">—</span>}
+              <small>{cell.completed}/{cell.total} missions{cell.inProgress ? ` · ${cell.inProgress} in progress` : ''}</small>
+              {cell.total > 0 && <span className="fs-mini-track" aria-hidden="true"><span style={{ width: `${cell.completed / cell.total * 100}%` }} /></span>}
+            </button></td>;
+          })}
+          <td className="fd-numeric"><strong>{percentLabel(studentAverage(student))}</strong></td>
+        </tr>)}</tbody>
+        <tfoot><tr><th scope="row" className="fs-sticky">Class average</th>{groups.map(item => {
+          const stats = sectorClassStats(classroom, item);
+          return <td key={item.sectorId}><strong>{percentLabel(stats.average)}</strong><small>{stats.submitted}/{stats.possible} missions submitted</small></td>;
+        })}<td className="fd-numeric"><strong>{percentLabel(mean(students.map(studentAverage).filter(item => item != null)))}</strong></td></tr></tfoot>
       </table></div>}
-    <p className="fd-panel-footnote">The tag under each score is the difficulty the student chose. “Reviewing” means the student has not finished their retakes yet. A dash means not started. <AlertTriangle size={12} aria-hidden="true" /> marks scores below {LOW_SCORE}%.</p>
+    <p className="fd-panel-footnote">{group ? 'The tag under each score is the difficulty the student chose. “Reviewing” means the student has not finished their retakes yet. A dash means not started.' : 'Sector scores average the best result for each mission the student has submitted. The bar shows missions submitted.'} <AlertTriangle size={12} aria-hidden="true" /> marks scores below {LOW_SCORE}%.</p>
   </section>;
 }
 
@@ -113,10 +133,17 @@ function TallyBars({ items, total, bind, empty }) {
 // ---------- Insights ----------
 export function Insights({ classroom, onSelectStudent }) {
   const options = useMemo(() => trackOptions(classroom), [classroom]);
-  const [selected, setSelected] = useState(null);
+  const [pick, setPick] = useState({});
   const [distributionMode, setDistributionMode] = useState('final');
   const [bind, tooltip] = useTooltip();
-  const key = options.some(option => option.key === selected) ? selected : options[0]?.key;
+  // Sector → Mission → Difficulty, each step offering only what has submissions.
+  const unique = (list, id) => list.filter((item, index) => list.findIndex(other => id(other) === id(item)) === index);
+  const sectorChoices = unique(options, item => item.column.sectorId);
+  const sectorId = sectorChoices.some(item => item.column.sectorId === pick.sector) ? pick.sector : sectorChoices[0]?.column.sectorId;
+  const missionChoices = unique(options.filter(item => item.column.sectorId === sectorId), item => item.column.missionId);
+  const missionId = missionChoices.some(item => item.column.missionId === pick.mission) ? pick.mission : missionChoices[0]?.column.missionId;
+  const levelChoices = options.filter(item => item.column.sectorId === sectorId && item.column.missionId === missionId);
+  const key = (levelChoices.find(item => item.difficulty === pick.difficulty) || levelChoices[0])?.key;
   if (!key) return <section className="fd-panel"><Empty title="No mission results yet">Insights appear after students submit their first scored mission.</Empty></section>;
   const option = options.find(item => item.key === key);
   const stats = trackStats(classroom, key);
@@ -126,7 +153,9 @@ export function Insights({ classroom, onSelectStudent }) {
   const hardest = [...items].filter(item => item.total).sort((a, b) => a.firstCorrect / a.total - b.firstCorrect / b.total)[0];
   return <>
     <div className="fs-insights-head">
-      <label className="fs-track-picker"><span>Mission</span><select value={key} onChange={event => setSelected(event.target.value)}>{options.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</select></label>
+      <label className="fs-track-picker"><span>Sector</span><select value={sectorId} onChange={event => setPick({ sector: event.target.value })}>{sectorChoices.map(item => <option key={item.column.sectorId} value={item.column.sectorId}>{item.column.sectorName}</option>)}</select></label>
+      <label className="fs-track-picker fs-track-mission"><span>Mission</span><select value={missionId} onChange={event => setPick(current => ({ sector: current.sector, mission: event.target.value }))}>{missionChoices.map(item => <option key={item.column.missionId} value={item.column.missionId}>Mission {item.column.number}: {item.column.title}</option>)}</select></label>
+      <label className="fs-track-picker"><span>Difficulty</span><select value={option.difficulty} onChange={event => setPick(current => ({ ...current, mission: missionId, difficulty: event.target.value }))}>{levelChoices.map(item => <option key={item.difficulty} value={item.difficulty}>{DIFFICULTY[item.difficulty]}</option>)}</select></label>
     </div>
     <dl className="fd-metrics fs-metrics">
       <div><dt>Submitted</dt><dd>{stats.submitted}<span className="fs-of">/{stats.students}</span></dd><small>{Math.round(stats.submitted / (stats.students || 1) * 100)}% of class · {stats.started - stats.submitted > 0 ? `${stats.started - stats.submitted} in progress` : 'none in progress'}</small></div>
@@ -216,7 +245,11 @@ export function StudentReport({ classroom, student, focus }) {
     </dl>
     <h3 className="fs-report-heading">Mission results</h3>
     {!scored.length && !(student.drafts || []).length && <p className="fd-muted">No missions submitted yet.</p>}
-    <ul className="fs-report-list">{scored.map(result => {
+    {sectorGroups(columns).map(group => ({ group, list: scored.filter(result => result.sectorId === group.sectorId), cell: sectorCell(student, group) }))
+      .concat(scored.some(result => !columns.some(column => column.sectorId === result.sectorId)) ? [{ group: { sectorId: 'other', sectorName: 'Other', columns: [] }, list: scored.filter(result => !columns.some(column => column.sectorId === result.sectorId)), cell: null }] : [])
+      .filter(({ list }) => list.length).map(({ group, list, cell }) => <section className="fs-report-sector" key={group.sectorId} aria-label={group.sectorName}>
+      <div className="fs-report-sector-head"><strong>{group.sectorName}</strong>{cell && <span>{percentLabel(cell.average)} average · {cell.completed}/{cell.total} missions</span>}</div>
+    <ul className="fs-report-list">{list.map(result => {
       const column = columnFor(result);
       const bank = classroom.questionBank?.[`${result.sectorId}/${result.missionId}/${result.difficulty}`] || [];
       const expanded = open === result.runId;
@@ -238,7 +271,7 @@ export function StudentReport({ classroom, student, focus }) {
           </li>;
         })}</ol>}
       </li>;
-    })}</ul>
+    })}</ul></section>)}
     {(student.drafts || []).length > 0 && <><h3 className="fs-report-heading">In progress</h3><ul className="fs-draft-list">{student.drafts.map(draft => {
       const column = columns.find(item => item.sectorId === draft.sectorId && item.missionId === draft.missionId);
       return <li key={`${draft.missionId}/${draft.difficulty}`}><span>{column ? `Mission ${column.number}: ${column.title}` : draft.missionId} · {DIFFICULTY[draft.difficulty]}</span><small>{draft.answeredCount} answered · {activityLabel(draft.updatedAt)}</small></li>;

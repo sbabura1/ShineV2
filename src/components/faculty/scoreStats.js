@@ -176,3 +176,33 @@ export function gradebookCsv(classroom, columns) {
   });
   return [header, ...lines].map(line => line.map(quote).join(',')).join('\r\n');
 }
+
+// ---------- Sector-level views (Gradebook summary, Overview panel, grouped reports) ----------
+export function sectorGroups(columns) {
+  const groups = [];
+  columns.forEach(column => {
+    let group = groups.find(item => item.sectorId === column.sectorId);
+    if (!group) { group = { sectorId: column.sectorId, sectorName: column.sectorName, columns: [] }; groups.push(group); }
+    group.columns.push(column);
+  });
+  return groups;
+}
+
+// A student's standing in one sector: average of their best mission scores, and missions submitted.
+export function sectorCell(student, group, mode = 'final') {
+  const bests = group.columns.map(column => missionCell(student, column).best).filter(Boolean);
+  const values = bests.map(best => mode === 'final' ? best.percentage : firstPercent(best));
+  const inProgress = group.columns.filter(column => { const cell = missionCell(student, column); return !cell.best && (cell.draft || cell.pending); }).length;
+  return { average: mean(values), completed: bests.length, total: group.columns.length, inProgress };
+}
+
+export function sectorClassStats(classroom, group) {
+  const students = connectedStudents(classroom);
+  const cells = students.map(student => sectorCell(student, group));
+  const values = students.flatMap(student => group.columns.map(column => missionCell(student, column).best).filter(Boolean).map(best => best.percentage));
+  return {
+    average: mean(values), submitted: values.length, possible: students.length * group.columns.length,
+    started: cells.filter(cell => cell.completed || cell.inProgress).length, students: students.length,
+    below: cells.filter(cell => cell.average != null && cell.average < LOW_SCORE).length,
+  };
+}

@@ -10,8 +10,8 @@ import { Gradebook, Insights, StudentReport } from './FacultyScores';
 import './faculty.css';
 
 const readRoute = () => {
-  const [, , classId, tab] = window.location.hash.replace(/^#/, '').split('/');
-  return { classId, tab: tabs.some(item => item.id === tab) ? tab : 'overview' };
+  const [, , classId, tab, sector] = window.location.hash.replace(/^#/, '').split('/');
+  return { classId, tab: tabs.some(item => item.id === tab) ? tab : 'overview', sector: sector ? decodeURIComponent(sector) : null };
 };
 
 export default function FacultyDashboard({ profile = {}, onLogout }) {
@@ -59,6 +59,7 @@ export default function FacultyDashboard({ profile = {}, onLogout }) {
     return () => window.removeEventListener('hashchange', update);
   }, []);
   useEffect(() => () => clearTimeout(noticeTimer.current), []);
+  const openSector = sectorId => navigate(classroom.id, sectorId ? `gradebook/${encodeURIComponent(sectorId)}` : 'gradebook');
   const openStudent = (student, focus) => setModal({ type: 'student', studentId: student.id, focus });
   const notify = message => { clearTimeout(noticeTimer.current); setNotice(message); noticeTimer.current = setTimeout(() => setNotice(''), 4500); };
   const perform = async action => {
@@ -121,8 +122,8 @@ export default function FacultyDashboard({ profile = {}, onLogout }) {
         <section className="fd-invite-banner" aria-label="Invite students"><div><Users size={20} /><span><strong>Bring your class together</strong><small>Students can join using your class code in My Identity.</small></span></div><button className="fd-code-button" onClick={() => copy(classroom.code, 'Class code copied.')} aria-label={'Copy class code ' + classroom.code}><span>{classroom.code}</span><Copy size={16} /><span className="fd-code-copy">Copy code</span></button></section>
         <nav className="fd-tabs" aria-label="Class navigation">{tabs.map(({ id, label, icon: Icon }) => <a key={id} href={'#/faculty/' + classroom.id + '/' + id} aria-current={route.tab === id ? 'page' : undefined}><Icon size={17} />{label}{id === 'discussions' && classMetrics(classroom).needsReview > 0 && <span>{classMetrics(classroom).needsReview}</span>}</a>)}</nav>
         <div key={classroom.id + '/' + route.tab} className="fd-class-content">
-          {route.tab === 'overview' && <Overview classroom={classroom} onSelectStudent={openStudent} />}
-          {route.tab === 'gradebook' && <Gradebook classroom={classroom} onSelectStudent={openStudent} />}
+          {route.tab === 'overview' && <Overview classroom={classroom} onSelectStudent={openStudent} onOpenSector={openSector} />}
+          {route.tab === 'gradebook' && <Gradebook classroom={classroom} sector={route.sector} onSelectStudent={openStudent} onFocusSector={openSector} />}
           {route.tab === 'insights' && <Insights classroom={classroom} onSelectStudent={openStudent} />}
           {route.tab === 'roster' && <Roster classroom={classroom} onInvite={() => setModal({ type: 'invite' })} onEdit={student => setModal({ type: 'edit', student })} onRemove={student => setModal({ type: 'remove', student })} onCopy={student => copy(invitation(student), 'Invitation copied. Ready to share.')} />}
           {route.tab === 'discussions' && <Discussions classroom={classroom} onReply={reply} onReview={review} busy={busy} />}
