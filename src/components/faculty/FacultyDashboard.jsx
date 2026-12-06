@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, ChevronRight, Copy, LogOut, Moon, Sun, Users, X } from 'lucide-react';
 import { useTheme } from '../../prototype/utils/theme';
-import { classMetrics, activityLabel } from './facultyData';
+import { classMetrics } from './facultyData';
 import { api, segment } from '../../api/client';
 import { classroomWrite } from '../../api/classrooms';
-import { ClassesHome, Overview, Roster, Discussions, ClassSettings, tabs, navigate, Avatar, Status, Empty } from './FacultyViews';
+import { ClassesHome, Overview, Roster, Discussions, ClassSettings, tabs, navigate, Avatar, Empty } from './FacultyViews';
 import { Modal, ClassForm, StudentForm } from './FacultyDialogs';
+import { Gradebook, Insights, StudentReport } from './FacultyScores';
 import './faculty.css';
 
 const readRoute = () => {
-  const [, , classId, tab] = window.location.hash.replace(/^#/, '').split('/');
-  return { classId, tab: tabs.some(item => item.id === tab) ? tab : 'overview' };
+  const [, , classId, tab, sector] = window.location.hash.replace(/^#/, '').split('/');
+  return { classId, tab: tabs.some(item => item.id === tab) ? tab : 'overview', sector: sector ? decodeURIComponent(sector) : null };
 };
 
 export default function FacultyDashboard({ profile = {}, onLogout }) {
@@ -58,6 +59,8 @@ export default function FacultyDashboard({ profile = {}, onLogout }) {
     return () => window.removeEventListener('hashchange', update);
   }, []);
   useEffect(() => () => clearTimeout(noticeTimer.current), []);
+  const openSector = sectorId => navigate(classroom.id, sectorId ? `gradebook/${encodeURIComponent(sectorId)}` : 'gradebook');
+  const openStudent = (student, focus) => setModal({ type: 'student', studentId: student.id, focus });
   const notify = message => { clearTimeout(noticeTimer.current); setNotice(message); noticeTimer.current = setTimeout(() => setNotice(''), 4500); };
   const perform = async action => {
     setBusy(true); setError('');
@@ -119,7 +122,9 @@ export default function FacultyDashboard({ profile = {}, onLogout }) {
         <section className="fd-invite-banner" aria-label="Invite students"><div><Users size={20} /><span><strong>Bring your class together</strong><small>Students can join using your class code in My Identity.</small></span></div><button className="fd-code-button" onClick={() => copy(classroom.code, 'Class code copied.')} aria-label={'Copy class code ' + classroom.code}><span>{classroom.code}</span><Copy size={16} /><span className="fd-code-copy">Copy code</span></button></section>
         <nav className="fd-tabs" aria-label="Class navigation">{tabs.map(({ id, label, icon: Icon }) => <a key={id} href={'#/faculty/' + classroom.id + '/' + id} aria-current={route.tab === id ? 'page' : undefined}><Icon size={17} />{label}{id === 'discussions' && classMetrics(classroom).needsReview > 0 && <span>{classMetrics(classroom).needsReview}</span>}</a>)}</nav>
         <div key={classroom.id + '/' + route.tab} className="fd-class-content">
-          {route.tab === 'overview' && <Overview classroom={classroom} onSelectStudent={student => setModal({ type: 'student', student })} />}
+          {route.tab === 'overview' && <Overview classroom={classroom} onSelectStudent={openStudent} onOpenSector={openSector} />}
+          {route.tab === 'gradebook' && <Gradebook classroom={classroom} sector={route.sector} onSelectStudent={openStudent} onFocusSector={openSector} />}
+          {route.tab === 'insights' && <Insights classroom={classroom} onSelectStudent={openStudent} />}
           {route.tab === 'roster' && <Roster classroom={classroom} onInvite={() => setModal({ type: 'invite' })} onEdit={student => setModal({ type: 'edit', student })} onRemove={student => setModal({ type: 'remove', student })} onCopy={student => copy(invitation(student), 'Invitation copied. Ready to share.')} />}
           {route.tab === 'discussions' && <Discussions classroom={classroom} onReply={reply} onReview={review} busy={busy} />}
           {route.tab === 'settings' && <ClassSettings classroom={classroom} onUpdate={updateClass} notify={notify} />}
@@ -132,6 +137,6 @@ export default function FacultyDashboard({ profile = {}, onLogout }) {
     {classroom && ['invite', 'edit'].includes(modal?.type) && <StudentForm student={modal.student} onClose={() => setModal(null)} onSave={saveStudent} />}
     {classroom && modal?.type === 'remove' && <Modal title={'Remove ' + modal.student.name + '?'} description={'Disconnect this student from ' + classroom.name + '. Their learning records will be preserved.'} onClose={() => setModal(null)}><div className="fd-dialog-actions"><button className="fd-button fd-secondary" disabled={busy} onClick={() => setModal(null)}>Keep student</button><button className="fd-button fd-danger-button" disabled={busy} onClick={() => removeStudent().catch(() => {})}>{busy ? 'Removing…' : 'Remove student'}</button></div></Modal>}
     {modal?.type === 'copy' && <Modal title="Copy and share" description="Select the text below to copy it manually." onClose={() => setModal(null)}><textarea className="fd-copy-fallback" aria-label="Text to copy" rows={5} readOnly value={modal.text} onFocus={event => event.target.select()} autoFocus /></Modal>}
-    {classroom && modal?.type === 'student' && <Modal title={modal.student.name} description={modal.student.email} onClose={() => setModal(null)}><Status student={modal.student} /><dl className="fd-student-details"><div><dt>Missions completed</dt><dd>{modal.student.missions}</dd></div><div><dt>Baseline accuracy</dt><dd>{modal.student.accuracy === null ? '—' : modal.student.accuracy + '%'}</dd></div><div><dt>Discussion posts</dt><dd>{modal.student.posts}</dd></div><div><dt>Last active</dt><dd>{activityLabel(modal.student.lastActive)}</dd></div></dl><p className="fd-form-note">Accuracy uses the scored baseline questions. A dash means no scored result is available.</p></Modal>}
+    {classroom && modal?.type === 'student' && (() => { const student = classroom.students.find(item => item.id === modal.studentId); return student && <Modal wide title={student.name} description={student.email} onClose={() => setModal(null)}><StudentReport key={student.id} classroom={classroom} student={student} focus={modal.focus} /></Modal>; })()}
   </div>;
 }
