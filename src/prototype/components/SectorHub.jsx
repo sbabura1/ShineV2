@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import SectorIcon from './SectorIcon';
+import SectorMissionSummary from './SectorMissionSummary';
 import './sector-hub.css';
 
 const DEFAULT_TIPS = [
@@ -58,36 +59,6 @@ function Exploration({ sector }) {
   </section>;
 }
 
-function MissionSummary({ sector, sectors, progress }) {
-  const total = sector.missions.length;
-  const done = sector.missions.filter(mission => progress.missions.find(item => item.sectorId === sector.id && item.missionId === mission.id)?.completed).length;
-  const groups = sector.sourceSkillGroups || [];
-  const compareSectors = [sector, ...sectors.filter(item => item.enabled && item.id !== sector.id)];
-  return <section className="sx-box sx-summary" aria-labelledby="sx-summary-title">
-    <div className="sx-summary-title-row"><div><div className="sx-eyebrow">Your learning across missions</div><h2 id="sx-summary-title">Mission Summary</h2></div><span className="sx-small-badge">EXAMPLE VIEW</span></div>
-    <p className="sx-summary-intro">See your progress across all {total === 3 ? 'three' : total} {sector.name} missions and compare skills across sectors.</p>
-    <div className="sx-summary-cards">
-      <div className="sx-summary-stat"><strong>{done} / {total}</strong><span>Missions completed</span></div>
-      <div className="sx-summary-stat"><strong>—</strong><span>Overall skill score</span></div>
-      <div className="sx-summary-stat"><strong>—</strong><span>Skills assessed</span></div>
-    </div>
-    <div className="sx-summary-bar" role="progressbar" aria-label="Missions completed" aria-valuemin="0" aria-valuemax={total} aria-valuenow={done}><span style={{ width: `${total ? (done / total) * 100 : 0}%` }} /></div>
-    <p className="sx-summary-small">{done} of {total} missions completed. Skill scores will appear when assessment data is connected.</p>
-    {groups.length > 0 && <details><summary>{sector.name} skill performance</summary>
-      <p className="sx-compare-caption">Performance across all {total === 3 ? 'three' : total} missions. A dash means no score is available; it does not mean zero.</p>
-      {groups.map(group => <div key={group.id}><div className="sx-skill-group">{group.title}</div>{group.items.map(item => <div className="sx-skill-line" key={item}><span>{capitalise(item)}</span><span>Not yet available</span></div>)}</div>)}
-    </details>}
-    {groups.length > 0 && <details><summary>Compare skills across sectors</summary>
-      <p className="sx-compare-caption">Review each skill using results from every sector where it has been assessed. Select a skill to see its sector-by-sector results.</p>
-      {groups.map(group => <div key={group.id}><div className="sx-skill-group">{group.title}</div>{group.items.map(item => <details className="sx-cross-skill" key={item}>
-        <summary><span>{capitalise(item)}</span><span className="sx-cross-value">Not yet available</span></summary>
-        <div className="sx-cross-results">{compareSectors.map(other => <div key={other.id}><span>{other.name}</span><span>—</span></div>)}</div>
-      </details>)}</div>)}
-      <p className="sx-summary-small">— No assessment data available. Sector and skill alignment will be supplied by Scalaris. The list illustrates the {sector.name} skills; additional skills and sectors can appear as data becomes available.</p>
-    </details>}
-  </section>;
-}
-
 export default function SectorHub({ sector, sectors = [], progress, onBack, onMission }) {
   const [levels, setLevels] = useState({});
   const complete = progress.sectors.find(item => item.sectorId === sector.id)?.completed;
@@ -126,7 +97,7 @@ export default function SectorHub({ sector, sectors = [], progress, onBack, onMi
             </div>
           </article>;
         })}
-        <MissionSummary sector={sector} sectors={sectors} progress={progress} />
+        <SectorMissionSummary sector={sector} progress={progress} accessKey={sectors.filter(item => item.enabled).map(item => item.id).sort().join(',')} />
       </section>
     </div>
   </div></main>;

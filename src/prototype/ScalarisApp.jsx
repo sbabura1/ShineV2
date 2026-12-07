@@ -12,7 +12,7 @@ import useDelayedLoading from '../components/loading/useDelayedLoading';
 import { latestSavedPath, readLastVisited, saveLastVisited } from './utils/lastVisited';
 
 function readRoute() {
-  const path = window.location.hash.replace(/^#/, '').split('?')[0] || '/identity';
+  const path = window.location.hash.replace(/^#/, '').split('?')[0] || '/nexus';
   if (path === '/identity') return { screen: 'identity', path };
   if (path === '/assessments/pre') return { screen: 'baseline', path };
   const mission = path.match(/^\/sectors\/([^/]+)\/missions\/([^/]+)\/(beginning|intermediate|advanced)$/);

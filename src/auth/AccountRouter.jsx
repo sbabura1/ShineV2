@@ -5,6 +5,7 @@ import FacultyDashboard from '../components/faculty/FacultyDashboard';
 import { BeaconLoading } from '../components/loading/BeaconLoading';
 import useDelayedLoading from '../components/loading/useDelayedLoading';
 import { useTheme } from '../prototype/utils/theme';
+import { accountDestination, consumeSignInDestination } from './redirect';
 
 export default function AccountRouter({ onLogout, loadingAlreadyVisible = false }) {
   const [account, setAccount] = useState(null);
@@ -30,11 +31,11 @@ export default function AccountRouter({ onLogout, loadingAlreadyVisible = false 
 
   useEffect(() => {
     if (!account) return undefined;
+    let pending = consumeSignInDestination();
     const guard = () => {
       const current = window.location.hash.replace(/^#/, '').split('?')[0] || '/';
-      const destination = account.accountRole === 'faculty' ? (current === '/faculty' || current.startsWith('/faculty/') ? null : '/faculty')
-        : ['/', '/welcome', '/login'].includes(current) ? '/identity'
-          : current === '/faculty' || current.startsWith('/faculty/') ? '/nexus' : null;
+      const destination = accountDestination(account.accountRole, current, pending);
+      pending = null;
       if (destination && current !== destination) window.history.replaceState({ scalaris: true }, '', `#${destination}`);
     };
     guard();
