@@ -123,7 +123,7 @@ export default function ScalarisApp({ onLogout, loadingAlreadyVisible = false, i
     return () => { window.removeEventListener('hashchange', changed); window.removeEventListener('popstate', changed); };
   }, [navigate]);
   const home = () => navigate({ screen: 'nexus', path: '/nexus' });
-  const openSector = sectorId => navigate({ screen: 'sector', sectorId, path: `/sectors/${segment(sectorId)}` });
+  const openSector = (sectorId, options) => navigate({ screen: 'sector', sectorId, path: `/sectors/${segment(sectorId)}` }, options);
   const openMission = (missionId, difficulty, options = {}) => navigate({ screen: 'mission', sectorId: route.sectorId, missionId, difficulty, path: `/sectors/${segment(route.sectorId)}/missions/${segment(missionId)}/${difficulty}` }, options);
   const logout = async () => { try { await guard.current?.(); await onLogout(); } catch (failure) { setError(failure); } };
   if (!model && !error) return <div className="app"><DelayedBeaconLoading variant={route.screen === 'baseline' ? 'assessment' : 'account'} fullPage initiallyVisible={loadingAlreadyVisible} /></div>;
@@ -140,14 +140,15 @@ export default function ScalarisApp({ onLogout, loadingAlreadyVisible = false, i
   if (route.screen === 'identity') screen = <Identity profile={model.profile} onSave={saveProfile} onContinue={home} baseline={model.progress.baseline} onClassChange={refreshAccess} />;
   else if (route.screen === 'baseline') screen = <LearningRun key={`baseline:${launch.nonce}`} kind="ASSESSMENT" startPath="/v1/assessments/baseline/runs"
     existingRunId={model.progress.baseline.submittedAt ? model.progress.baseline.activeRunId : undefined} onBack={home} onProgress={refreshProgress} onGuard={setGuard} />;
-  else if (route.screen === 'sector' && sector) screen = <SectorHub key={sector.id} sector={sector} sectors={model.sectors} progress={model.progress} identity={model.profile} userId={model.userId} onBack={home} onMission={openMission} />;
+  else if (route.screen === 'sector' && sector) screen = <SectorHub key={sector.id} sector={sector} sectors={model.sectors} progress={model.progress} identity={model.profile} userId={model.userId} explorationFocus={'focusSkill' in launch ? launch : null} onBack={home} onMission={openMission} />;
   else if (route.screen === 'mission' && validMission) {
     const next = missionSector.missions.find(mission => !model.progress.missions.find(item => item.missionId === mission.id && item.sectorId === missionSector.id)?.completed && mission.id !== route.missionId);
     screen = <LearningRun key={`${route.path}:${launch.nonce}`} kind="MISSION" displayTitle={validMission.title} identity={model.profile}
       sectorName={missionSector.name} missionNumber={missionSector.missions.findIndex(mission => mission.id === route.missionId) + 1}
       startPath={`/v1/sectors/${segment(missionSector.id)}/missions/${segment(route.missionId)}/${route.difficulty}/runs`} {...launch}
       accessBlocked={!sector} accessVersion={accessVersion} onRefreshAccess={refreshAccess}
-      onBack={() => sector ? openSector(sector.id) : home()} onProgress={refreshProgress} onGuard={setGuard} nextMission={next}
+      onBack={() => sector ? openSector(sector.id) : home()}
+      onExploration={skill => sector ? openSector(sector.id, { focusSkill: skill || '' }) : home()} onProgress={refreshProgress} onGuard={setGuard} nextMission={next}
       onNextMission={missionId => openMission(missionId, route.difficulty)}
       sectorCompleted={model.progress.sectors.find(item => item.sectorId === missionSector.id)?.completed} onNexus={home} />;
   } else if (['sector', 'mission'].includes(route.screen)) screen = <main className="page"><section className="card remote-loading" role="status"><h1>Sector unavailable</h1><p>{model.access?.classId ? 'This sector is not currently available in your class. Ask your teacher about access.' : 'This sector or mission is not currently available.'}</p><p>Your previously saved progress is kept.</p><div className="cta-row"><button type="button" className="btn" onClick={home}>Back to the Nexus</button><button type="button" className="btn secondary" onClick={() => refreshAccess().catch(() => {})}>Check access again</button></div></section></main>;

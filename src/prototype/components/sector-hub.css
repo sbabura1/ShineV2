@@ -231,6 +231,8 @@ html[data-theme="dark"] .sx-page {
 .sx-work > .sx-panel { height: 100%; margin-bottom: 0; }
 .sx-row-card, .sx-mission-row { margin: 9px 0; padding: 12px; background: var(--sx-stat-bg); border: 1px solid var(--sx-panel-border); border-radius: 9px; }
 .sx-row-card summary { color: var(--sx-text); cursor: pointer; }
+.page.sx-page .sx-beacon-pointer { margin: 12px 0; padding: 12px 14px; color: var(--sx-text); background: var(--sx-icon-bg); border: 1px solid var(--sx-mission-border); border-radius: 8px; font-size: 14px; }
+.page.sx-page .sx-work h2:focus { outline: none; }
 .page.sx-page .sx-row-card p { margin: 8px 0 0; }
 .sx-hint { padding-left: 12px; color: var(--sx-hint); border-left: 2px solid var(--sx-cyan); font-size: 14px; }
 .sx-resources { display: grid; gap: 8px; margin-top: 10px; }

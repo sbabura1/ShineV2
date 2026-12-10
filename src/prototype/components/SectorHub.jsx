@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import SectorMissionSummary from './SectorMissionSummary';
 import { SectorCheckOutReflection, SectorEntryCheckIn } from './SectorReflection';
 import { IdentityBeacon } from './CharacterBuilderGenerated';
@@ -50,15 +50,33 @@ function Resource({ entry }) {
     : <div className="sx-resource"><b>{entry.title}</b>{entry.description && <small>{entry.description}</small>}</div>;
 }
 
-function Exploration({ sector }) {
+const normalise = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+// focus: a Beacon check-in asked to revisit a skill; open its row and bring Exploration into view.
+function Exploration({ sector, focus }) {
   const exploration = sector.exploration || {};
   const skills = (sector.sourceSkillGroups || []).flatMap(group => group.items);
   const tips = exploration.tips?.length ? exploration.tips : DEFAULT_TIPS;
-  return <section className="sx-panel" aria-labelledby="sx-explore">
+  const section = useRef(null);
+  const focusSkill = focus?.focusSkill || '';
+  useEffect(() => {
+    if (!focus || !section.current) return;
+    const wanted = normalise(focusSkill);
+    const rows = [...section.current.querySelectorAll('details[data-skill]')];
+    const match = wanted && (rows.find(row => normalise(row.dataset.skill) === wanted)
+      || rows.find(row => normalise(row.dataset.skill).includes(wanted) || wanted.includes(normalise(row.dataset.skill))));
+    if (match) match.open = true;
+    const target = match?.querySelector('summary') || section.current.querySelector('h2');
+    target.scrollIntoView({ block: 'center' });
+    target.focus({ preventScroll: true });
+  }, [focus]);
+  return <section className="sx-panel" aria-labelledby="sx-explore" ref={section}>
     <div className="sx-eyebrow">Learn &amp; practice</div>
-    <h2 id="sx-explore">Exploration</h2>
+    <h2 id="sx-explore" tabIndex={-1}>Exploration</h2>
     <p className="sx-muted">Explore the skills you will use in {sector.name}.</p>
-    {skills.map(skill => <details className="sx-row-card" key={skill}>
+    {focus && <p className="sx-beacon-pointer" role="status"><strong>Beacon:</strong> {focusSkill ? <>Revisit <b>{focusSkill}</b>.</> : 'Revisit the material for your last question.'} When
+      you’re ready, return to your mission review with View submission in the Missions list.</p>}
+    {skills.map(skill => <details className="sx-row-card" key={skill} data-skill={skill}>
       <summary>{capitalise(skill)}</summary>
       <p className="sx-muted">Learning materials will appear here when connected to the sector resource catalog.</p>
     </details>)}
@@ -133,7 +151,7 @@ function CheckOut({ sector, sectors, progress, identity, userId, total }) {
   </section>;
 }
 
-export default function SectorHub({ sector, sectors = [], progress, identity, userId, onBack, onMission }) {
+export default function SectorHub({ sector, sectors = [], progress, identity, userId, explorationFocus, onBack, onMission }) {
   const total = sector.missions.length;
   const done = sector.missions.filter(mission => progress.missions.some(item =>
     item.sectorId === sector.id && item.missionId === mission.id && item.completed)).length;
@@ -169,7 +187,7 @@ export default function SectorHub({ sector, sectors = [], progress, identity, us
 
     {complete && checkOut}
     <div className="sx-split sx-work">
-      <Exploration sector={sector} />
+      <Exploration sector={sector} focus={explorationFocus} />
       <Missions sector={sector} progress={progress} done={done} complete={complete} onMission={onMission} onSummary={showSummary} />
     </div>
     {!complete && checkOut}
