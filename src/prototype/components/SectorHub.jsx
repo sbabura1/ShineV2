@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import SectorIcon from './SectorIcon';
 import SectorMissionSummary from './SectorMissionSummary';
+import { SectorCheckOutReflection, SectorEntryCheckIn } from './SectorReflection';
+import { IdentityBeacon } from './CharacterBuilderGenerated';
 import './sector-hub.css';
 
 const DEFAULT_TIPS = [
@@ -18,87 +19,159 @@ function trackLabel(saved) {
   return 'Not started';
 }
 
-function Box({ icon, title, tag, children }) {
-  return <div className="sx-box">
-    <div className="sx-box-head"><span className="sx-icon" aria-hidden="true">{icon}</span><h3>{title}</h3><span className="sx-tag">{tag}</span></div>
-    {children}
-  </div>;
+function Introduction({ sector }) {
+  const video = sector.exploration?.videoUrl;
+  const groups = sector.sourceSkillGroups || [];
+  return <section className="sx-panel" aria-labelledby="sx-title">
+    <div className="sx-eyebrow">Sector &nbsp;/&nbsp; {sector.label}</div>
+    <h1 id="sx-title">{sector.name}</h1>
+    <p className="sx-muted sx-lede">{sector.workforceConnection || sector.description || sector.label}</p>
+    <div className="sx-split">
+      <div>
+        <h2>Quantitative Reasoning Skills</h2>
+        {groups.length > 0 ? groups.map(group => <div className="sx-skill-group-block" key={group.id}>
+          {groups.length > 1 && <h3>{group.title}</h3>}
+          <ul className="sx-chips">{group.items.map(item => <li key={item}>{capitalise(item)}</li>)}</ul>
+        </div>) : <p className="sx-muted">Skills for this sector will appear here.</p>}
+      </div>
+      <div>
+        <h2>Sector Introduction</h2>
+        {video
+          ? <div className="sx-video sx-video-embed"><iframe src={video} title={`${sector.name} introduction video`} allowFullScreen /></div>
+          : <div className="sx-video"><span>▶ &nbsp; {sector.name} introduction video<br /><small>Video not yet connected</small></span></div>}
+      </div>
+    </div>
+  </section>;
 }
 
-function Items({ entries, kind }) {
-  return <div className="sx-items">{entries.map(entry => entry.url
-    ? <a key={entry.title} className="sx-item sx-item-link" href={entry.url} target="_blank" rel="noreferrer"><span className="sx-pending">OPEN ↗</span><b>{entry.title}</b>{entry.description && <p>{entry.description}</p>}</a>
-    : <div key={entry.title} className="sx-item"><span className="sx-pending">{kind} PLACEHOLDER</span><b>{entry.title}</b><p>{entry.description}</p></div>)}</div>;
+function Resource({ entry }) {
+  return entry.url
+    ? <a className="sx-resource" href={entry.url} target="_blank" rel="noreferrer"><b>{entry.title} ↗</b>{entry.description && <small>{entry.description}</small>}</a>
+    : <div className="sx-resource"><b>{entry.title}</b>{entry.description && <small>{entry.description}</small>}</div>;
 }
 
 function Exploration({ sector }) {
   const exploration = sector.exploration || {};
-  const topic = (sector.label || sector.name).toLowerCase();
-  const firstSkill = sector.sourceSkillGroups?.[0]?.items?.[0];
-  const links = exploration.links?.length ? exploration.links : [
-    { title: `Understanding ${topic} data`, description: 'Space for a selected website or article.' },
-    { title: firstSkill ? capitalise(firstSkill) : 'Key concepts', description: 'Space for a concept overview or practice site.' },
-  ];
-  const resources = exploration.resources?.length ? exploration.resources : [
-    { title: 'Quantitative reasoning guide', description: 'Space for a reference sheet, glossary, or downloadable guide.' },
-    { title: 'Practice activities', description: 'Space for exercises and additional learning support.' },
-  ];
+  const skills = (sector.sourceSkillGroups || []).flatMap(group => group.items);
   const tips = exploration.tips?.length ? exploration.tips : DEFAULT_TIPS;
-  return <section aria-labelledby="sx-explore">
-    <h2 className="sx-section-title" id="sx-explore">Exploration</h2>
-    <p className="sx-intro">Explore the concepts and resources before you begin a mission.</p>
-    <Box icon="▶" title="Instructional video" tag="VIDEO">
-      {exploration.videoUrl
-        ? <div className="sx-video sx-video-embed"><iframe src={exploration.videoUrl} title={`${sector.name} instructional video`} allowFullScreen /></div>
-        : <div className="sx-video"><span className="sx-play" aria-hidden="true">▶</span><strong>Explore {topic} data</strong><small>Video placeholder</small></div>}
-      <p className="sx-note">A sector introduction or instructional video can be added here.</p>
-    </Box>
-    <Box icon="↗" title="Web links" tag="EXPLORE"><Items entries={links} kind="LINK" /></Box>
-    <Box icon="✦" title="Tips and hints" tag="QUICK HELP">{tips.map(tip => <div className="sx-hint" key={tip}>{tip}</div>)}</Box>
-    <Box icon="▤" title="Resources" tag="TOOLKIT"><Items entries={resources} kind="RESOURCE" /></Box>
+  return <section className="sx-panel" aria-labelledby="sx-explore">
+    <div className="sx-eyebrow">Learn &amp; practice</div>
+    <h2 id="sx-explore">Exploration</h2>
+    <p className="sx-muted">Explore the skills you will use in {sector.name}.</p>
+    {skills.map(skill => <details className="sx-row-card" key={skill}>
+      <summary>{capitalise(skill)}</summary>
+      <p className="sx-muted">Learning materials will appear here when connected to the sector resource catalog.</p>
+    </details>)}
+    {exploration.links?.length > 0 && <details className="sx-row-card"><summary>Web links</summary>
+      <div className="sx-resources">{exploration.links.map(entry => <Resource key={entry.title} entry={entry} />)}</div></details>}
+    {exploration.resources?.length > 0 && <details className="sx-row-card"><summary>Resources</summary>
+      <div className="sx-resources">{exploration.resources.map(entry => <Resource key={entry.title} entry={entry} />)}</div></details>}
+    <details className="sx-row-card"><summary>Tips and hints</summary>
+      {tips.map(tip => <p className="sx-hint" key={tip}>{tip}</p>)}</details>
   </section>;
 }
 
-export default function SectorHub({ sector, sectors = [], progress, onBack, onMission }) {
+function Missions({ sector, progress, done, complete, onMission, onSummary }) {
   const [levels, setLevels] = useState({});
-  const complete = progress.sectors.find(item => item.sectorId === sector.id)?.completed;
-  return <main className="page sx-page"><div className="sx-wrap">
-    <button type="button" className="sx-back" onClick={onBack}>← Back to Nexus</button>
-    <section className="sx-hero">
-      <div className="sx-hero-icon" aria-hidden="true"><SectorIcon sectorId={sector.id} size={25} /></div>
-      <div className="sx-eyebrow">{sector.name} Sector</div>
-      <h1>{sector.label}</h1>
-      <div className="sx-sub">{sector.workforceConnection || sector.label}</div>
-      {complete && <div className="sx-complete"><strong>Sector completed</strong><p>All missions are complete.</p></div>}
-      {sector.sourceSkillGroups?.length > 0 && <div className="sx-skills">{sector.sourceSkillGroups.map(group => <div key={group.id}><h3>{group.title}</h3><ul>{group.items.map(item => <li key={item}>{item}</li>)}</ul></div>)}</div>}
-    </section>
-    <div className="sx-columns">
-      <Exploration sector={sector} />
-      <section aria-labelledby="sx-missions">
-        <h2 className="sx-section-title" id="sx-missions">{sector.name} Missions</h2>
-        <p className="sx-intro">Every difficulty keeps its own saved work. Completing any one difficulty completes the mission.</p>
-        {sector.missions.map((mission, index) => {
-          const difficulty = levels[mission.id] || sector.difficultyLevels[0].id;
-          const track = progress.difficultyStates.find(item => item.sectorId === sector.id && item.missionId === mission.id && item.difficulty === difficulty);
-          const summary = progress.missions.find(item => item.sectorId === sector.id && item.missionId === mission.id);
-          const draft = track && ['IN_PROGRESS', 'CHANGES_REQUESTED'].includes(track.status);
-          const submitted = track && ['COMPLETED', 'PENDING_REVIEW'].includes(track.status);
-          return <article className="sx-mission" key={mission.id}>
-            <div className="sx-mission-header"><span className="sx-eyebrow">Mission {index + 1}</span><span className="sx-status">{summary?.completed ? 'Completed' : 'Available'}</span></div>
-            <h3>{mission.title}</h3>
-            <label htmlFor={`difficulty-${mission.id}`}>Difficulty</label>
-            <select id={`difficulty-${mission.id}`} value={difficulty} onChange={event => setLevels(current => ({ ...current, [mission.id]: event.target.value }))}>{sector.difficultyLevels.map(level => <option key={level.id} value={level.id}>{level.label}</option>)}</select>
-            <div className="sx-progress">{sector.difficultyLevels.map(level => {
-              const saved = progress.difficultyStates.find(item => item.sectorId === sector.id && item.missionId === mission.id && item.difficulty === level.id);
-              return <div className="sx-row" key={level.id}><span>{level.label}</span><span>{trackLabel(saved)}</span></div>;
-            })}</div>
-            <div className="sx-buttons">
-              <button type="button" className="sx-btn primary" onClick={() => onMission(mission.id, difficulty, submitted ? { existingRunId: track.activeRunId } : {})}>{draft ? 'Continue mission' : submitted ? 'View submission' : 'Start mission'}</button>
-            </div>
-          </article>;
-        })}
-        <SectorMissionSummary sector={sector} progress={progress} accessKey={sectors.filter(item => item.enabled).map(item => item.id).sort().join(',')} />
-      </section>
+  const total = sector.missions.length;
+  return <section className="sx-panel" aria-labelledby="sx-missions">
+    <div className="sx-eyebrow">Apply your skills</div>
+    <h2 id="sx-missions">Missions</h2>
+    <p className="sx-muted">{done} of {total} missions complete</p>
+    {sector.missions.map((mission, index) => {
+      const difficulty = levels[mission.id] || sector.difficultyLevels[0].id;
+      const track = progress.difficultyStates.find(item => item.sectorId === sector.id && item.missionId === mission.id && item.difficulty === difficulty);
+      const completed = progress.missions.find(item => item.sectorId === sector.id && item.missionId === mission.id)?.completed;
+      const draft = track && ['IN_PROGRESS', 'CHANGES_REQUESTED'].includes(track.status);
+      const submitted = track && ['COMPLETED', 'PENDING_REVIEW'].includes(track.status);
+      const selectId = `sx-difficulty-${mission.id}`;
+      return <article className="sx-mission-row" key={mission.id}>
+        <div className="sx-mission-info">
+          <strong>Mission {index + 1}{completed && <span className="sx-done-badge">✓ Completed</span>}</strong>
+          <small>{mission.title}</small>
+          <small className="sx-mission-state">{sector.difficultyLevels.find(level => level.id === difficulty)?.label}: {trackLabel(track)}</small>
+        </div>
+        <div className="sx-mission-controls">
+          <label className="sx-visually-hidden" htmlFor={selectId}>Difficulty for Mission {index + 1}</label>
+          <select id={selectId} value={difficulty} onChange={event => setLevels(current => ({ ...current, [mission.id]: event.target.value }))}>
+            {sector.difficultyLevels.map(level => <option key={level.id} value={level.id}>{level.label}</option>)}
+          </select>
+          <button type="button" className={`sx-btn${submitted ? '' : ' primary'}`}
+            onClick={() => onMission(mission.id, difficulty, submitted ? { existingRunId: track.activeRunId } : {})}>
+            {draft ? 'Continue' : submitted ? 'View submission' : 'Start'}</button>
+        </div>
+      </article>;
+    })}
+    <div className="sx-mission-row">
+      <div className="sx-mission-info"><strong>Mission Summary</strong><small>Overall performance and cross-sector skill comparison</small></div>
+      <button type="button" className="sx-btn" disabled={!complete} onClick={onSummary}>View</button>
     </div>
+    <p className="sx-muted sx-small">Every difficulty keeps its own saved work. Completing any one difficulty completes the mission.</p>
+  </section>;
+}
+
+// Unlocked once every mission in the sector is complete at any one difficulty.
+function CheckOut({ sector, sectors, progress, identity, userId, total }) {
+  const nextSector = sectors.find(item => item.enabled && item.id !== sector.id
+    && !progress.sectors.find(entry => entry.sectorId === item.id)?.completed);
+  return <section className="sx-checkout">
+    <section className="sx-panel" aria-labelledby="sx-complete-title">
+      <h2 className="sx-summary-title" id="sx-complete-title">{sector.name} Sector Complete</h2>
+      <p className="sx-summary-sub">{sector.label} &nbsp;|&nbsp; {total} / {total} missions</p>
+      <dl className="sx-stat-list">
+        <div><dt>Missions completed</dt><dd>{total} / {total}</dd></div>
+        <div><dt>Sector status</dt><dd>Complete</dd></div>
+        <div><dt>Next sector</dt><dd>{nextSector?.name || 'All available sectors complete'}</dd></div>
+      </dl>
+      <div className="sx-beacon-note">
+        <IdentityBeacon identity={identity} className="sx-note-beacon" />
+        <div><strong>Beacon</strong><p>You completed every {sector.name} mission. Try these skills in a new setting.</p></div>
+      </div>
+    </section>
+    <SectorMissionSummary sector={sector} progress={progress} accessKey={sectors.filter(item => item.enabled).map(item => item.id).sort().join(',')} />
+    <SectorCheckOutReflection key={sector.id} userId={userId} sector={sector} identity={identity} total={total} />
+  </section>;
+}
+
+export default function SectorHub({ sector, sectors = [], progress, identity, userId, onBack, onMission }) {
+  const total = sector.missions.length;
+  const done = sector.missions.filter(mission => progress.missions.some(item =>
+    item.sectorId === sector.id && item.missionId === mission.id && item.completed)).length;
+  const complete = Boolean(progress.sectors.find(item => item.sectorId === sector.id)?.completed) || (total > 0 && done === total);
+  const showSummary = () => document.getElementById('sx-summary-title')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+
+  // Before the sector is complete the locked check-out sits at the end of the page; once complete it moves above the work.
+  const checkOut = <>
+    <div className="sx-section-head sx-checkout-head">
+      <h2>Sector Check-Out</h2>
+      <span className="sx-muted">{complete ? `${total} of ${total} missions complete` : `Available after all ${total} missions`}</span>
+    </div>
+    {complete
+      ? <CheckOut sector={sector} sectors={sectors} progress={progress} identity={identity} userId={userId} total={total} />
+      : <section className="sx-panel sx-locked"><strong>🔒 Sector Check-Out</strong>
+        <p className="sx-muted">Complete all {total} missions to view your results and reflect with Beacon. Finishing any one difficulty completes a mission.</p></section>}
+  </>;
+
+  return <main className="page sx-page"><div className="sx-wrap">
+    <header className="sx-header">
+      <div>
+        <button type="button" className="sx-back" onClick={onBack}>← Back to Nexus</button>
+        <nav className="sx-breadcrumb" aria-label="Breadcrumb">The Nexus &nbsp;/&nbsp; <span aria-current="page">{sector.name}</span></nav>
+      </div>
+      <div className="sx-header-status">
+        <div className="sx-header-count">{done} / {total} missions</div>
+        <div className={`sx-header-state${complete ? ' done' : ''}`}>{complete ? '✓ Sector complete' : done > 0 ? 'Sector in progress' : 'Sector entry'}</div>
+      </div>
+    </header>
+
+    <Introduction sector={sector} />
+    {!complete && <SectorEntryCheckIn key={sector.id} userId={userId} sector={sector} identity={identity} />}
+
+    {complete && checkOut}
+    <div className="sx-split sx-work">
+      <Exploration sector={sector} />
+      <Missions sector={sector} progress={progress} done={done} complete={complete} onMission={onMission} onSummary={showSummary} />
+    </div>
+    {!complete && checkOut}
   </div></main>;
 }

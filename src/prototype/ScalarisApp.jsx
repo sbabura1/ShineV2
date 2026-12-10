@@ -140,7 +140,7 @@ export default function ScalarisApp({ onLogout, loadingAlreadyVisible = false, i
   if (route.screen === 'identity') screen = <Identity profile={model.profile} onSave={saveProfile} onContinue={home} baseline={model.progress.baseline} onClassChange={refreshAccess} />;
   else if (route.screen === 'baseline') screen = <LearningRun key={`baseline:${launch.nonce}`} kind="ASSESSMENT" startPath="/v1/assessments/baseline/runs"
     existingRunId={model.progress.baseline.submittedAt ? model.progress.baseline.activeRunId : undefined} onBack={home} onProgress={refreshProgress} onGuard={setGuard} />;
-  else if (route.screen === 'sector' && sector) screen = <SectorHub key={sector.id} sector={sector} sectors={model.sectors} progress={model.progress} onBack={home} onMission={openMission} />;
+  else if (route.screen === 'sector' && sector) screen = <SectorHub key={sector.id} sector={sector} sectors={model.sectors} progress={model.progress} identity={model.profile} userId={model.userId} onBack={home} onMission={openMission} />;
   else if (route.screen === 'mission' && validMission) {
     const next = missionSector.missions.find(mission => !model.progress.missions.find(item => item.missionId === mission.id && item.sectorId === missionSector.id)?.completed && mission.id !== route.missionId);
     screen = <LearningRun key={`${route.path}:${launch.nonce}`} kind="MISSION" displayTitle={validMission.title} identity={model.profile}
