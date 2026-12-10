@@ -6,6 +6,11 @@
 const ERODE_S = 1.6;    // time for the erosion front to cross all of the copy
 const LIFE_S = 1.9;     // flight time of one petal
 const TOTAL_MS = (ERODE_S + LIFE_S) * 1000;
+// Sign in takes over once every bit of ink has let go and the last petals are
+// fading; the remaining petals keep drifting over it until TOTAL_MS.
+const HANDOFF_MS = (ERODE_S + LIFE_S * 0.68) * 1000;
+const VEIL_IN_MS = 300;   // the landing page dips to the page background...
+const VEIL_OUT_MS = 450;  // ...and sign in fades up from it
 // Share of petals in the theme's primary and secondary colours; the rest keep
 // the colour of the ink they broke from.
 const PRIMARY_SHARE = 0.34;
@@ -484,7 +489,20 @@ export function dissolveLanding(root) {
   let fallback;
   let frame = 0;
   let scene = null;
+  let handedOff = false;
+  let veilOut = null;
+  const veil = document.createElement('div');
+  veil.className = 'petal-dissolve-veil';
   const finished = new Promise(resolve => { resolveFinished = resolve; });
+
+  // Remove the overlay once the petals and the veil have both finished.
+  const cleanUp = () => {
+    window.clearTimeout(fallback);
+    cancelAnimationFrame(frame);
+    scene?.dispose();
+    scene = null;
+    layer.remove();
+  };
 
   const settle = (cancelled = false) => {
     if (settled) return;
@@ -502,6 +520,25 @@ export function dissolveLanding(root) {
     resolveFinished({ cancelled });
   };
   const onMotionChange = () => { if (motion.matches) settle(); };
+
+  // Hand over to sign in while the overlay is still up: React mounts it under
+  // the veil, then the veil lifts and the last petals drift over it.
+  const handOff = () => {
+    if (handedOff || settled) return;
+    handedOff = true;
+    settled = true;
+    window.clearTimeout(fallback);
+    motion.removeEventListener('change', onMotionChange);
+    root.style.opacity = '0';
+    hiddenSources.forEach(({ element, visibility }) => { element.style.visibility = visibility; });
+    resolveFinished({ cancelled: false });
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      veilOut = veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: VEIL_OUT_MS, easing: easeOut, fill: 'forwards' });
+    }));
+    // Even if frames stop (hidden tab), the overlay still goes away.
+    fallback = window.setTimeout(cleanUp, TOTAL_MS - HANDOFF_MS + VEIL_OUT_MS + 500);
+  };
+  const cancel = () => { if (!handedOff) settle(true); };
 
   const fadeOut = () => {
     const inner = root.querySelector('.hero-inner');
@@ -523,7 +560,7 @@ export function dissolveLanding(root) {
     const captures = motion.matches ? [] : textElements.map(captureText).filter(Boolean);
     if (!captures.length) {
       fadeOut();
-      return { finished, cancel: () => settle(true) };
+      return { finished, cancel };
     }
 
     const mobile = window.innerWidth < 600;
@@ -533,7 +570,7 @@ export function dissolveLanding(root) {
     };
     const petals = buildPetals(captures, mobile ? 3200 : 7500, seededRandom(20261106), palette);
     const canvas = document.createElement('canvas');
-    layer.append(canvas);
+    layer.append(veil, canvas);
     document.body.append(layer);
     scene = createScene(canvas, captures, petals, mobile ? .6 : 1, palette.primary);
 
@@ -546,16 +583,25 @@ export function dissolveLanding(root) {
 
     // Time from the first frame's own timestamp, so the clock and the frames agree.
     let start = null;
+    let veilIn = null;
     const tick = (now) => {
       start ??= now;
       const elapsed = now - start;
-      if (elapsed >= TOTAL_MS) { settle(); return; }
+      if (!veilIn && elapsed >= HANDOFF_MS - VEIL_IN_MS) {
+        veilIn = veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: VEIL_IN_MS, easing: 'ease-in-out', fill: 'forwards' });
+      }
+      if (elapsed >= HANDOFF_MS) handOff();
+      if (elapsed >= TOTAL_MS) {
+        scene.draw(TOTAL_MS / 1000);
+        if (veilOut) veilOut.finished.then(cleanUp, cleanUp); else cleanUp();
+        return;
+      }
       scene.draw(elapsed / 1000);
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     // Navigation still completes if a browser cannot finish a decorative effect.
-    fallback = window.setTimeout(() => settle(), TOTAL_MS + 400);
+    fallback = window.setTimeout(handOff, HANDOFF_MS + 400);
   } catch {
     // No WebGL or no capture: fall back to a quick fade.
     scene?.dispose();
@@ -566,5 +612,5 @@ export function dissolveLanding(root) {
     if (!settled) fadeOut();
   }
 
-  return { finished, cancel: () => settle(true) };
+  return { finished, cancel };
 }

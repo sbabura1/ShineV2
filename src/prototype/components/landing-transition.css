@@ -57,7 +57,9 @@
   contain: strict;
 }
 
-.petal-dissolve-layer canvas { display: block; width: 100%; height: 100%; }
+.petal-dissolve-layer canvas { position: relative; display: block; width: 100%; height: 100%; }
+/* Page-colour veil under the petals: covers the swap from landing to sign in. */
+.petal-dissolve-veil { position: absolute; inset: 0; background: var(--bg); opacity: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .petal-dissolve-layer { display: none; }
