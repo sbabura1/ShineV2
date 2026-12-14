@@ -50,7 +50,7 @@ export default function SectorMissionSummary({ sector, progress, accessKey }) {
   const comparisonGroups = data?.groups.map(group => ({ ...group, skills: group.skills.filter(skill => skill.comparable) }))
     .filter(group => group.skills.length > 0) || [];
 
-  return <section className="sx-box sx-summary" aria-labelledby="sx-summary-title" aria-busy={loading}>
+  return <section className="sx-panel sx-summary" aria-labelledby="sx-summary-title" aria-busy={loading}>
     <div className="sx-summary-title-row"><h2 id="sx-summary-title">Mission Summary</h2></div>
     <p className="sx-summary-intro">See your progress across all {total === 3 ? 'three' : total} {sector.name} missions and compare skills across sectors.</p>
     <div className="sx-summary-cards">

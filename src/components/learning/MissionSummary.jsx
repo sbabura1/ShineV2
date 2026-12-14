@@ -21,7 +21,7 @@ const savedAnswerText = (question, value) => {
 
 // After attempt 1 the server reports right/wrong per question (never the right option). Each incorrect
 // question can be retried once; the retry is locked on submit and the final score includes retries.
-export default function MissionSummary({ run, definition, answers, identity, title, sectorName, missionNumber, onRunChange, onBack, onNextMission }) {
+export default function MissionSummary({ run, definition, answers, identity, title, sectorName, missionNumber, onRunChange, onBack, onExploration, onNextMission }) {
   const result = run.result;
   const hasQuestionResults = Array.isArray(result.questionResults) && result.questionResults.length > 0;
   // Historical submissions are final: do not offer retry/finalize operations they never supported.
@@ -170,9 +170,12 @@ export default function MissionSummary({ run, definition, answers, identity, tit
             <button type="button" className="ms-btn secondary" aria-expanded={Boolean(open[item.questionId])} aria-controls={detailId}
               onClick={() => setOpen(current => ({ ...current, [item.questionId]: !current[item.questionId] }))}>{open[item.questionId] ? 'Hide details' : 'View details'}</button>
           </div>
-          {flash?.questionId === item.questionId && <p className={`ms-flash ${flash.correct ? 'yes' : 'no'}`} role="status">{flash.correct
-            ? '✓ Your retake was correct. Your score has been updated.'
-            : 'Your retake was not correct, so your score stays the same for this question.'}</p>}
+          {flash?.questionId === item.questionId && <div role="status">
+            {typeof flash.correct === 'boolean' && <p className={`ms-flash ${flash.correct ? 'yes' : 'no'}`}>{flash.correct
+              ? '✓ Your retake was correct. Your score has been updated.'
+              : 'Your retake was not correct, so your score stays the same for this question.'}</p>}
+            {flash.note && <p className="ms-flash note">Beacon: {flash.note}</p>}
+          </div>}
           {open[item.questionId] && <div className="ms-detail" id={detailId}>
             {(question.stimulusIds || []).map(id => <ContentBlocks key={id} runId={run.runId} blocks={definition.stimuli?.find(stimulus => stimulus.id === id)?.content} />)}
             <p>{question.prompt}</p>
@@ -193,8 +196,13 @@ export default function MissionSummary({ run, definition, answers, identity, tit
       <p className="ms-note">{final ? 'Your final score is saved.' : 'You may finish without retaking every incorrect question. Your final score includes any submitted retakes.'}</p>
     </section>
 
-    {checkIn && <BeaconCheckIn key={checkIn.questionId} identity={identity} sectorName={sectorName}
+    {checkIn && <BeaconCheckIn key={checkIn.questionId} identity={identity} sectorName={sectorName} question={byId[checkIn.questionId]}
       questionNumber={items.findIndex(item => item.questionId === checkIn.questionId) + 1} total={total}
-      onSave={body => saveCheckIn(checkIn.questionId, body)} onExploration={onBack} onClose={() => setCheckIn(null)} />}
+      onSave={body => saveCheckIn(checkIn.questionId, body)} onExploration={skill => (onExploration || onBack)(skill)}
+      onClose={note => {
+        const questionId = checkIn.questionId;
+        setCheckIn(null);
+        if (note) setFlash(current => ({ ...(current?.questionId === questionId ? current : {}), questionId, note }));
+      }} />}
   </div></main>;
 }

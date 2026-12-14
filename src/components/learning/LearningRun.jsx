@@ -36,7 +36,7 @@ function Evidence({ question, value = {}, onChange, disabled }) {
   </fieldset>;
 }
 
-export default function LearningRun({ kind, displayTitle, identity, sectorName, missionNumber, startPath, existingRunId, restart, previousRunId, onBack, onProgress, onGuard, nextMission, onNextMission, sectorCompleted, onNexus, accessBlocked, accessVersion, onRefreshAccess }) {
+export default function LearningRun({ kind, displayTitle, identity, sectorName, missionNumber, startPath, existingRunId, restart, previousRunId, onBack, onExploration, onProgress, onGuard, nextMission, onNextMission, sectorCompleted, onNexus, accessBlocked, accessVersion, onRefreshAccess }) {
   const state = useRun({ kind, startPath, existingRunId, restart, previousRunId, onProgress, accessBlocked, accessVersion, onRefreshAccess });
   const { data, error, saveState, submitting, loadingPhase, queue, flush, prepareLeave, leave, submit, reload, restricted } = state;
   const [page, setPage] = useState(0);
@@ -76,6 +76,7 @@ export default function LearningRun({ kind, displayTitle, identity, sectorName, 
     return <MissionSummary run={run} definition={definition} answers={answers} identity={identity}
       title={definition.title || displayTitle || 'Mission'} sectorName={sectorName || definition.sectorId} missionNumber={missionNumber}
       onRunChange={state.replaceRun} onBack={() => leave(onBack)}
+      onExploration={skill => leave(() => (onExploration || onBack)(skill))}
       onNextMission={nextMission && !sectorCompleted ? () => leave(() => onNextMission(nextMission.id)) : null} />;
   }
   const statusLabels = { saved: 'All changes saved', unsaved: 'Unsaved changes', saving: 'Saving…', error: 'Changes not saved', conflict: 'Saved work changed in another session' };

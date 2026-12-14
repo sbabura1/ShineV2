@@ -1,34 +1,50 @@
 import { useEffect, useRef, useState } from 'react';
 import { IdentityBeacon } from '../../prototype/components/CharacterBuilderGenerated';
 
-// These exact strings are the server's allowlist (backend submissions.py CHECK_IN_REASONS / CHECK_IN_STRATEGIES).
-const REASONS = ['I moved too quickly', 'I missed a detail in the question', 'I need to revisit the material',
-  'A concept is still confusing', 'I was unsure how to use the data', 'I’m not sure yet'];
-const REASON_VALUES = { 'I’m not sure yet': "I'm not sure yet" };
-const STRATEGIES = ['Reread the question and identify key details', 'Review the concept or example', 'Look closely at the data', 'Ask Beacon for a hint'];
-const SUPPORT = [
-  ['I need to revisit the material', 'Return to Exploration', 'Revisit the sector Exploration resources.', 'exploration'],
-  ['A concept is still confusing', 'Open practice exercise', 'A matching practice exercise will open here.', 'Practice exercises are not connected yet.'],
-  ['I was unsure how to use the data', 'Watch a data video', 'A relevant video helps you work with the data.', 'A data video has not been connected yet.'],
+// One reason per check-in. Each choice leads to its own next step.
+// The server only accepts its fixed reason and strategy lists (backend submissions.py CHECK_IN_REASONS /
+// CHECK_IN_STRATEGIES), so every choice is saved as an allowed reason plus the strategy its next step represents.
+const CHOICES = [
+  { label: 'I moved too quickly', next: 'done', reason: 'I moved too quickly', strategy: 'Reread the question and identify key details' },
+  { label: 'I missed a detail in the question', next: 'done', reason: 'I missed a detail in the question', strategy: 'Reread the question and identify key details' },
+  { label: 'I need to revisit the material', next: 'revisit', reason: 'I need to revisit the material', strategy: 'Review the concept or example' },
+  { label: 'A concept is still confusing', next: 'practice', reason: 'A concept is still confusing', strategy: 'Review the concept or example' },
+  { label: 'How do I start this problem or solve this?', next: 'steps', reason: 'I was unsure how to use the data', strategy: 'Ask Beacon for a hint' },
 ];
 
-function coaching(reasons) {
-  if (reasons.includes('A concept is still confusing')) return 'That’s useful to notice. Let’s find a way to make the concept clearer.';
-  if (reasons.includes('I moved too quickly')) return 'Noticing your pace is a useful first step. Let’s choose what to try next.';
-  return 'Thanks for noticing that. Choose a strategy that feels useful to you.';
+// Used when a question has no authored step-by-step help.
+const GENERAL_STEPS = [
+  'Identify what you are finding. Reread the question and name the quantity it asks for.',
+  'Find the numbers that matter. Note which values are the part, the whole, or the groups being compared.',
+  'Choose the operation. Decide whether you need to divide, compare, find a rate, or read a trend.',
+  'Calculate carefully, and keep track of the units.',
+  'Interpret the result. Check that your answer makes sense in the context of the data.',
+];
+
+const text = value => typeof value === 'string' ? value.trim() : '';
+
+// Optional authored practice: question.support.practice = { prompt, options: [{ id, text }], answer, explanation }.
+function practiceFor(question) {
+  const practice = question?.support?.practice;
+  const options = Array.isArray(practice?.options) ? practice.options.filter(option => option && text(option.id) && text(option.text)) : [];
+  if (!text(practice?.prompt) || options.length < 2 || !options.some(option => option.id === practice.answer)) return null;
+  return { prompt: text(practice.prompt), options, answer: practice.answer, explanation: text(practice.explanation) };
 }
 
-// Shown after a retry that is still incorrect. The question's score does not change; the reflection is saved.
-export default function BeaconCheckIn({ identity, sectorName, questionNumber, total, onSave, onExploration, onClose }) {
+// Shown after a retry that is still incorrect. The question's score does not change; the check-in is saved.
+export default function BeaconCheckIn({ identity, sectorName, question, questionNumber, total, onSave, onExploration, onClose }) {
   const [stage, setStage] = useState('reflect');
-  const [reasons, setReasons] = useState([]);
-  const [strategy, setStrategy] = useState('');
-  const [note, setNote] = useState('');
-  const [skipped, setSkipped] = useState(false);
+  const [choice, setChoice] = useState(null);
   const [error, setError] = useState('');
-  const [notices, setNotices] = useState({});
   const [saving, setSaving] = useState(false);
+  const [practiceAnswer, setPracticeAnswer] = useState(null);
+  const [practiceResult, setPracticeResult] = useState('');
   const heading = useRef(null);
+  const skill = text(question?.skillLabel);
+  const hint = text(question?.support?.hint);
+  const stuckIntro = text(question?.support?.stuck?.introduction);
+  const stuckSteps = Array.isArray(question?.support?.stuck?.steps) ? question.support.stuck.steps.map(text).filter(Boolean) : [];
+  const practice = practiceFor(question);
 
   useEffect(() => {
     const overflow = document.body.style.overflow;
@@ -39,62 +55,96 @@ export default function BeaconCheckIn({ identity, sectorName, questionNumber, to
 
   const save = async body => {
     setSaving(true); setError('');
-    try { await onSave(body); setSkipped(body.skipped); setStage('done'); }
-    catch (failure) { setError(failure.message || 'Your check-in could not be saved. Try again.'); }
+    try { await onSave(body); return true; }
+    catch (failure) { setError(failure.message || 'Your check-in could not be saved. Try again.'); return false; }
     finally { setSaving(false); }
   };
-  const next = () => {
-    if (!reasons.length) { setError('Choose at least one option, or skip this check-in.'); return; }
-    setError(''); setStage('strategy');
+  const next = async () => {
+    const selected = CHOICES[choice];
+    if (!selected) { setError('Choose one option, or skip this check-in.'); return; }
+    if (!await save({ skipped: false, reasons: [selected.reason], strategy: selected.strategy, note: '' })) return;
+    if (selected.next === 'done') onClose('Thanks for reflecting. Use that insight as you continue.');
+    else setStage(selected.next);
   };
-  const submit = () => {
-    if (!strategy) { setError('Choose a strategy, or skip this check-in.'); return; }
-    save({ skipped: false, reasons: reasons.map(reason => REASON_VALUES[reason] || reason), strategy, note });
+  const skip = async () => { if (await save({ skipped: true })) onClose('Check-in skipped. You can continue your review.'); };
+  const restart = () => { setChoice(null); setPracticeAnswer(null); setPracticeResult(''); setError(''); setStage('reflect'); };
+  const checkPractice = () => {
+    if (!practiceAnswer) { setPracticeResult('Choose an answer when you’re ready.'); return; }
+    setPracticeResult(practiceAnswer === practice.answer
+      ? `That’s right!${practice.explanation ? ` ${practice.explanation}` : ''}`
+      : 'Not quite. Look at the concept again and try another answer.');
   };
-  const skip = () => save({ skipped: true });
-  const restart = () => { setReasons([]); setStrategy(''); setNote(''); setError(''); setNotices({}); setStage('reflect'); };
-  const skipButton = <button type="button" className="ci-btn secondary" disabled={saving} onClick={skip}>Skip check-in</button>;
-  const beacon = text => <div className="ci-beacon"><IdentityBeacon identity={identity} className="ci-avatar" /><div><strong>Beacon</strong><p>{text}</p></div></div>;
+
+  const returnButton = <button type="button" className="ci-btn secondary" onClick={() => onClose()}>Return to mission summary</button>;
+  const backButton = <button type="button" className="ci-btn secondary" onClick={restart}>Back to check-in</button>;
+  const skillName = skill || 'this skill';
 
   return <div className="ci-overlay" role="dialog" aria-modal="true" aria-label="Beacon check-in">
     <div className="ci-screen">
       <header><strong>✦ SCALARIS &nbsp; / &nbsp; {sectorName.toUpperCase()}</strong><span>Mission review · Question {questionNumber} of {total}</span></header>
       <div className="ci-main">
-        <div className="ci-tag">BEACON CHECK-IN</div>
         {stage === 'reflect' && <section>
+          <div className="ci-tag">BEACON CHECK-IN</div>
           <h1 tabIndex={-1} ref={heading}>Let’s figure this out together.</h1>
           <p>Your second choice wasn’t quite right. Taking a moment to reflect can help you find a new way forward.</p>
-          {beacon('What do you think got in the way? There’s no wrong answer.')}
-          <fieldset><legend>Choose all that apply</legend>{REASONS.map(reason => <label className="ci-option" key={reason}>
-            <input type="checkbox" checked={reasons.includes(reason)} onChange={() => setReasons(current => current.includes(reason) ? current.filter(item => item !== reason) : [...current, reason])} />{reason}</label>)}</fieldset>
-          <p className="ci-small">You can skip this check-in and continue.</p>
+          <div className="ci-beacon"><IdentityBeacon identity={identity} className="ci-avatar" />
+            <div><strong>Beacon</strong><p>What do you think got in the way? There’s no wrong answer.</p></div></div>
+          <fieldset><legend>Choose one</legend>{CHOICES.map((item, index) => <label className="ci-option" key={item.label}>
+            <input type="radio" name="ci-reason" checked={choice === index} onChange={() => { setChoice(index); setError(''); }} />{item.label}</label>)}</fieldset>
           {error && <p className="ci-error" role="alert">{error}</p>}
-          <div className="ci-actions"><button type="button" className="ci-btn" onClick={next}>Choose a next step</button>{skipButton}</div>
+          <div className="ci-actions">
+            <button type="button" className="ci-btn" disabled={choice === null || saving} aria-busy={saving} onClick={next}>{saving ? 'Saving…' : 'Continue'}</button>
+            <button type="button" className="ci-btn secondary" disabled={saving} onClick={skip}>Skip check-in</button>
+          </div>
         </section>}
-        {stage === 'strategy' && <section>
-          <h1 tabIndex={-1} ref={heading}>Choose a strategy to try.</h1>
-          {beacon(coaching(reasons))}
-          {SUPPORT.some(([reason]) => reasons.includes(reason)) && <div aria-live="polite"><strong>Support for your selections</strong>
-            {SUPPORT.filter(([reason]) => reasons.includes(reason)).map(([reason, label, description, action]) => <div className="ci-recap" key={reason}>
-              <strong>{reason}</strong><p>{description}</p>
-              <button type="button" className="ci-btn secondary" onClick={() => action === 'exploration' ? onExploration() : setNotices(current => ({ ...current, [reason]: action }))}>{label}</button>
-              {notices[reason] && <p className="ci-small" role="status">{notices[reason]}</p>}
-            </div>)}</div>}
-          <fieldset><legend>What would help you move forward?</legend>{STRATEGIES.map(item => <label className="ci-option" key={item}>
-            <input type="radio" name="ci-strategy" checked={strategy === item} onChange={() => setStrategy(item)} />{item}</label>)}</fieldset>
-          <label htmlFor="ci-note"><strong>Anything else you noticed?</strong> <span className="ci-small">Optional</span></label>
-          <textarea id="ci-note" maxLength={1000} value={note} onChange={event => setNote(event.target.value)} placeholder="Write a thought for yourself…" />
-          {error && <p className="ci-error" role="alert">{error}</p>}
-          <div className="ci-actions"><button type="button" className="ci-btn" disabled={saving} onClick={submit}>{saving ? 'Saving…' : 'Save and continue'}</button>
-            <button type="button" className="ci-btn secondary" onClick={() => { setError(''); setStage('reflect'); }}>Back</button>{skipButton}</div>
+
+        {stage === 'revisit' && <section>
+          <div className="ci-tag">BEACON · REVISIT THE MATERIAL</div>
+          <h1 tabIndex={-1} ref={heading}>Let’s revisit the material.</h1>
+          <p>Take time to review the material before you return to your mission. Your review is saved, so nothing is lost.</p>
+          <div className="ci-panel">
+            <span className="ci-pill">{sectorName.toUpperCase()} EXPLORATION</span>
+            <h2>{skill ? `Review: ${skill}` : 'Review this question’s skill'}</h2>
+            {hint ? <p><strong>Beacon’s tip:</strong> {hint}</p> : <p>Look at how this skill is used in the sector’s examples before trying a similar question again.</p>}
+            <p className="ci-small">Opening Exploration leaves this review. To come back, choose View submission on this mission in the {sectorName} Missions list.</p>
+          </div>
+          <div className="ci-actions">
+            <button type="button" className="ci-btn" onClick={() => onExploration(skill)}>Open {skillName} in Exploration</button>
+            {returnButton}{backButton}
+          </div>
         </section>}
-        {stage === 'done' && <section>
-          <h1 tabIndex={-1} ref={heading}>{skipped ? 'Ready to continue.' : 'Your next step is ready.'}</h1>
-          {beacon(skipped ? 'You can keep learning at your own pace.' : 'Reflection is part of learning. Keep this strategy in mind as you continue.')}
-          {!skipped && <div className="ci-recap">My strategy: {strategy}</div>}
-          <p className="ci-small">Your score stays the same for this question. Continue to the next question needing review.</p>
-          <div className="ci-actions"><button type="button" className="ci-btn" onClick={restart}>Try the check-in again</button>
-            <button type="button" className="ci-btn" onClick={onClose}>Return to mission summary</button></div>
+
+        {stage === 'practice' && <section>
+          <div className="ci-tag">BEACON WORKSHOP · OPTIONAL</div>
+          <h1 tabIndex={-1} ref={heading}>Let’s practice together.</h1>
+          <p>Try a similar question to explore the idea. This practice does not change your mission score.</p>
+          <div className="ci-panel">
+            <h2>Practice: {skillName}</h2>
+            {practice ? <>
+              <p>{practice.prompt}</p>
+              <fieldset><legend>Choose an answer</legend>{practice.options.map(option => <label className="ci-option" key={option.id}>
+                <input type="radio" name="ci-practice" checked={practiceAnswer === option.id} onChange={() => { setPracticeAnswer(option.id); setPracticeResult(''); }} />{option.text}</label>)}</fieldset>
+              {practiceResult && <div className="ci-feedback" role="status">{practiceResult}</div>}
+            </> : <>
+              <p className="ci-small" role="status">Practice questions for {skillName} are not connected yet. When they are, you’ll answer one here and check your answer.</p>
+              {hint && <p><strong>Beacon’s tip:</strong> {hint}</p>}
+            </>}
+          </div>
+          <div className="ci-actions">
+            <button type="button" className="ci-btn" disabled={!practice} onClick={checkPractice}>Check my answer</button>
+            {returnButton}{backButton}
+          </div>
+        </section>}
+
+        {stage === 'steps' && <section>
+          <div className="ci-tag">BEACON’S STEP-BY-STEP</div>
+          <h1 tabIndex={-1} ref={heading}>Let’s work through it step by step.</h1>
+          <p>{stuckIntro || 'Here is a way to start a problem like this one.'}</p>
+          <div className="ci-panel">
+            <ol className="ci-steps">{(stuckSteps.length ? stuckSteps : GENERAL_STEPS).map((step, index) => <li key={index}>{step}</li>)}</ol>
+            <p className="ci-small">Use the same approach the next time you see a question like this.</p>
+          </div>
+          <div className="ci-actions">{returnButton}{backButton}</div>
         </section>}
       </div>
     </div>
