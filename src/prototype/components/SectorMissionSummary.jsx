@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getSectorSkills } from '../../api/skills';
+import AnimatedBeacon from '../../components/beacon/AnimatedBeacon';
 
 const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const percentage = value => value === null || value === undefined ? '—' : `${number.format(value)}%`;
@@ -13,7 +14,7 @@ function SkillScore({ metric, sectorsAssessed }) {
   </span>;
 }
 
-export default function SectorMissionSummary({ sector, progress, accessKey }) {
+export default function SectorMissionSummary({ sector, progress, identity, accessKey }) {
   const [state, setState] = useState({ sectorId: sector.id, data: null, error: null, loading: true });
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -53,6 +54,10 @@ export default function SectorMissionSummary({ sector, progress, accessKey }) {
   return <section className="sx-panel sx-summary" aria-labelledby="sx-summary-title" aria-busy={loading}>
     <div className="sx-summary-title-row"><h2 id="sx-summary-title">Mission Summary</h2></div>
     <p className="sx-summary-intro">See your progress across all {total === 3 ? 'three' : total} {sector.name} missions and compare skills across sectors.</p>
+    <div className="sx-beacon-note">
+      <AnimatedBeacon identity={identity} className="sx-note-beacon" state="celebrate" celebrationKey={`${sector.id}:complete`} restingState="idle" />
+      <div><strong>Beacon</strong><p>You completed every {sector.name} mission. Try these skills in a new setting.</p></div>
+    </div>
     <div className="sx-summary-cards">
       <div className="sx-summary-stat"><strong>{done} / {total}</strong><span>Missions completed</span></div>
       <div className="sx-summary-stat"><strong>{percentage(data?.overall.percentage)}</strong><span>Overall skill score</span></div>

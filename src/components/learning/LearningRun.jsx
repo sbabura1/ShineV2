@@ -54,7 +54,7 @@ export default function LearningRun({ kind, displayTitle, identity, sectorName, 
     setPage(Math.max(0, index));
   }, [data]);
   if (restricted) return <main className="page"><section className="card remote-loading" role="status"><h1>Sector access changed</h1><p>Your teacher has not enabled this sector for your class.</p><p>Your previously saved progress is kept. Any unsaved edits stay in this tab while you wait for access to be restored.</p><div className="cta-row"><button type="button" className="btn" onClick={() => leave(onNexus || onBack)}>Back to the Nexus</button><button type="button" className="btn secondary" onClick={() => onRefreshAccess?.().then(() => { if (!data) reload(); }).catch(() => {})}>Check access again</button></div></section></main>;
-  if (!data && !error) return <DelayedBeaconLoading variant={loadingPhase} name={displayTitle} onBack={onBack} />;
+  if (!data && !error) return <DelayedBeaconLoading identity={identity} variant={loadingPhase} name={displayTitle} onBack={onBack} />;
   if (!data) return <main className="page"><section className="card remote-loading" role="alert">
     <h1>Unable to open your saved work</h1>
     {error && <><p>{error.message}</p><button type="button" className="btn" onClick={reload}>Retry</button></>}
@@ -133,6 +133,8 @@ export default function LearningRun({ kind, displayTitle, identity, sectorName, 
     <footer className="remote-run-toolbar"><button type="button" className="btn secondary" disabled={page === 0} onClick={() => changePage(page - 1)}>Previous</button>
       {page < totalPages - 1 ? <button type="button" className="btn" onClick={() => changePage(page + 1)}>Continue</button> : editable && <button type="button" className="btn" disabled={submitting} onClick={submit}>{submitting ? 'Submitting…' : kind === 'ASSESSMENT' ? 'Submit full baseline' : 'Submit mission'}</button>}
     </footer>
-    </div>{isMission && <MissionBeacon key={`${run.runId}:${current.id}`} identity={identity} question={current} />}</div>
+    </div>{isMission && <MissionBeacon key={`${run.runId}:${current.id}`} identity={identity} question={current}
+      state={submitting ? 'think' : completed ? 'celebrate' : pendingReview ? 'idle' : 'listen'}
+      message={pendingReview ? 'Your work is saved and ready for review.' : completed ? 'Mission complete! Well done finishing your investigation.' : undefined} />}</div>
   </main>;
 }

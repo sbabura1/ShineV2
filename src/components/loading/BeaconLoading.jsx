@@ -1,11 +1,11 @@
 import { useEffect, useId, useState } from 'react';
 import { ArrowLeft, Lightbulb } from 'lucide-react';
-import beacon from '../../prototype/assets/characters/beacon-base.png';
+import AnimatedBeacon from '../beacon/AnimatedBeacon';
 import { loadingMessage, mathMoments, studyMoments } from './loadingMessages';
 import useDelayedLoading from './useDelayedLoading';
 import './loading.css';
 
-export function BeaconLoading({ variant = 'account', name, fullPage = false, overlay = false, onBack }) {
+export function BeaconLoading({ identity, variant = 'account', name, fullPage = false, overlay = false, onBack }) {
   const id = useId();
   const neutral = variant === 'assessment';
   const moments = neutral ? studyMoments : mathMoments;
@@ -35,11 +35,7 @@ export function BeaconLoading({ variant = 'account', name, fullPage = false, ove
         <span className="beacon-loading-symbol beacon-loading-symbol--plus">+</span>
         <span className="beacon-loading-symbol beacon-loading-symbol--percent">%</span>
         <span className="beacon-loading-symbol beacon-loading-symbol--equals">=</span>
-        <div className="beacon-loading-character">
-          <img src={beacon} alt="" width="280" height="280" fetchPriority="high" />
-          <span className="beacon-loading-bulb" />
-        </div>
-        <span className="beacon-loading-ground" />
+        <AnimatedBeacon identity={identity} className="beacon-loading-character" state="think" />
       </div>
       <div className="beacon-loading-status" role="status" aria-live="polite" aria-atomic="true">
         <h1 id={`${id}-title`}>{titleWords.join(' ')} <span className="beacon-loading-title-end">{titleEnd}<span className="beacon-loading-dots" aria-hidden="true"><i /><i /><i /></span></span></h1>

@@ -70,6 +70,8 @@ html[data-theme="dark"] .ms-page {
 .ms-heading { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
 .ms-pill { padding: 5px 10px; color: var(--ms-green); background: var(--ms-pill-bg); border: 1px solid var(--ms-pill-edge); border-radius: 100px; font-size: 11px; font-weight: 700; white-space: nowrap; }
 .ms-caption { margin: 5px 0 0; color: var(--ms-muted); font-size: 13px; }
+.ms-xp { margin: 18px 0 0; color: var(--ms-muted); font-size: 13px; line-height: 1.6; }
+.ms-xp strong { color: var(--gold-color); }
 .ms-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 23px 0; }
 .ms-stat { padding: 15px 18px; background: var(--ms-inset); border: 1px solid var(--ms-inset-edge); border-radius: 10px; }
 .ms-stat strong { display: block; font-size: 30px; line-height: 1.2; font-variant-numeric: tabular-nums; }
@@ -111,7 +113,9 @@ html[data-theme="dark"] .ms-page {
 .ms-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .ms-note { margin-top: 12px; color: var(--ms-muted); font-size: 12px; }
 
-.ms-beacon { display: flex; gap: 16px; background: var(--ms-beacon-bg); border-color: var(--ms-beacon-edge); }
+.ms-beacon { display: flex; align-items: center; gap: 20px; background: var(--ms-beacon-bg); border-color: var(--ms-beacon-edge); }
+.ms-beacon > div { min-width: 0; }
+.ms-feedback-beacon { width: 134.4px; height: 158.4px; }
 .ms-beacon p { margin: 6px 0 0; color: var(--ms-beacon-text); }
 .ms-avatar { flex: none; width: 52px; height: 52px; object-fit: cover; object-position: center 27%; background: white; border: 2px solid #66d4f1; border-radius: 50%; }
 .ms-beacon-help { display: flex; align-items: flex-start; gap: 12px; margin: 14px 0; padding: 13px; background: var(--ms-beacon-bg); border: 1px solid var(--ms-beacon-edge); border-radius: 9px; }
@@ -126,6 +130,8 @@ html[data-theme="dark"] .ms-page {
   .ms-qrow { flex-wrap: wrap; }
   .ms-qtext { flex-basis: calc(100% - 50px); }
   .ms-qrow .ms-result { margin-left: 47px; }
+  .ms-beacon { gap: 12px; }
+  .ms-feedback-beacon { width: 96px; height: 112.8px; }
 }
 
 /* Beacon check-in shares the learning UI's theme and cyan actions. */
@@ -142,7 +148,7 @@ html[data-theme="dark"] .ms-page {
 .ci-beacon { display: flex; align-items: center; gap: 20px; margin: 24px 0; padding: 20px; background: var(--surface-alt); border-radius: 12px; }
 .ci-beacon > div { min-width: 0; }
 .ci-beacon p { margin: 2px 0; }
-.ci-avatar { flex: none; width: 120px; height: 120px; object-fit: contain; border-radius: 10px; }
+.ci-avatar { flex: none; width: 144px; height: 144px; object-fit: contain; border-radius: 10px; }
 .ci-screen fieldset { margin: 24px 0; padding: 0; border: 0; }
 .ci-screen legend { margin-bottom: 12px; color: var(--text); font-weight: 700; }
 .ci-option { min-height: 52px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; line-height: 1.4; cursor: pointer; }
@@ -177,7 +183,7 @@ html[data-theme="dark"] .ms-page {
   .ci-screen > header { padding: max(16px, env(safe-area-inset-top)) 20px 16px; }
   .ci-screen h1 { font-size: 24px; }
   .ci-beacon { gap: 12px; padding: 16px; }
-  .ci-avatar { width: 80px; height: 80px; }
+  .ci-avatar { width: 96px; height: 96px; }
   .ci-actions { bottom: calc(-1 * max(24px, env(safe-area-inset-bottom))); margin: 24px -20px calc(-1 * max(24px, env(safe-area-inset-bottom))); padding: 16px 20px max(24px, env(safe-area-inset-bottom)); }
   .ci-actions .ci-btn { flex: 1 1 auto; }
 }
@@ -195,11 +201,14 @@ html[data-theme="dark"] .ms-page {
 .ci-option input { margin-right: 0; }
 
 /* Retake */
-.ms-flash { margin: 0; padding: 0 15px 13px 62px; font-size: 13px; font-weight: 600; }
+.ms-retry-feedback { display: flex; align-items: center; gap: 12px; padding: 0 15px 14px 62px; }
+.ms-retry-feedback > div { min-width: 0; }
+.ms-retry-beacon { width: 96px; height: 112.8px; }
+.ms-flash { margin: 0; font-size: 13px; font-weight: 600; }
 .ms-flash.yes { color: var(--ms-green); }
 .ms-flash.no { color: var(--ms-amber); }
 .ms-flash.note { color: var(--text-muted); font-weight: 500; }
 .ms-retake-note { margin-bottom: 18px; }
 .ms-retake-note p { margin: 0; }
 .ms-retake-error { color: var(--danger); font-size: 14px; }
-@media (max-width: 600px) { .ms-flash { padding-left: 15px; } }
+@media (max-width: 600px) { .ms-retry-feedback { padding-left: 15px; } }

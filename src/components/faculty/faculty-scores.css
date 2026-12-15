@@ -99,7 +99,7 @@ html[data-theme="dark"] .faculty-app {
 
 /* Student report */
 .fd-dialog.fd-dialog-wide { width: min(760px, calc(100% - 32px)); }
-.fs-report-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 18px 0 0; }
+.fs-report-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0 0; }
 .fs-report-stats > div { padding: 12px 14px; background: var(--surface-alt); border-radius: 8px; }
 .fs-report-stats dt { color: var(--text-muted); font-size: 11px; }
 .fs-report-stats dd { margin: 4px 0 0; font-size: 20px; font-variant-numeric: tabular-nums; }

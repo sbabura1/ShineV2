@@ -13,7 +13,7 @@ test('normal student sign-ins go to Nexus and faculty sign-ins go to their dashb
 });
 
 test('explicit destinations survive refreshes, including Identity and mission links', () => {
-  for (const path of ['/identity', '/nexus', '/assessments/pre', '/sectors/vitalis', '/sectors/vitalis/missions/vitalis-mission-01/advanced']) {
+  for (const path of ['/identity', '/nexus', '/challenge-beacon', '/assessments/pre', '/sectors/vitalis', '/sectors/vitalis/missions/vitalis-mission-01/advanced']) {
     assert.equal(accountDestination('student', path), null);
   }
   assert.equal(accountDestination('faculty', '/faculty/classes/class-123'), null);

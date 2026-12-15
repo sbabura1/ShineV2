@@ -16,3 +16,6 @@ dist/
 /content/
 /scripts/
 /FRONTEND_BACKEND_SETUP.md
+
+# Private scoring keys and local deployment artifacts for the Beacon XP release.
+/output/scalaris-xp-challenges-2026-12-14/

@@ -43,6 +43,8 @@
 }
 .student-navbar-avatar { display: block; flex: 0 0 34px; width: 34px; height: 34px; overflow: hidden; border-radius: 50%; background: var(--surface-alt); }
 .student-navbar-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+.student-navbar-identity-copy { display: grid; gap: 2px; min-width: 0; }
+.student-navbar-xp { color: var(--gold-color); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .student-navbar-icon:hover, .student-identity-button:hover { background: var(--surface-alt); color: var(--text); }
 @media (max-width: 760px) {
   .topbar.student-topbar { min-height: 70px; padding: 14px 18px; gap: 12px; }

@@ -24,8 +24,6 @@ export const percentLabel = value => value == null ? '—' : `${round(value)}%`;
 
 export const isScored = result => result.status === 'COMPLETED' && result.maximumScore > 0;
 export const finalPercent = result => isScored(result) ? result.percentage : null;
-export const firstPercent = result => !isScored(result) ? null
-  : result.firstAttempt ? result.firstAttempt.percentage : result.percentage;
 export const results = student => student.missionResults || [];
 export const connectedStudents = classroom => (classroom.students || []).filter(student => student.connected);
 
@@ -53,12 +51,9 @@ export function missionCell(student, column) {
 export function studentSummary(student) {
   const scored = results(student).filter(isScored);
   const finals = scored.map(finalPercent);
-  const firsts = scored.map(firstPercent);
-  const retaken = scored.flatMap(item => item.questions || []).filter(question => question.retried);
   return {
     scoredCount: scored.length,
-    average: mean(finals), firstAverage: mean(firsts),
-    retakes: retaken.length, retakesCorrect: retaken.filter(question => question.retryCorrect).length,
+    average: mean(finals),
     openReviews: scored.filter(item => item.reviewStatus === 'OPEN').length,
     pendingReviews: results(student).filter(item => item.status === 'PENDING_REVIEW').length,
     drafts: (student.drafts || []).length,
@@ -87,43 +82,31 @@ export function trackStats(classroom, key) {
   const students = connectedStudents(classroom);
   const rows = students.map(student => ({ student, result: results(student).find(item => trackKey(item) === key && isScored(item)) })).filter(row => row.result);
   const finals = rows.map(row => finalPercent(row.result));
-  const firsts = rows.map(row => firstPercent(row.result));
-  const questions = rows.flatMap(row => row.result.questions || []);
-  const missedFirst = questions.filter(question => !question.correct);
-  const retaken = questions.filter(question => question.retried);
   const minutes = rows.map(row => minutesBetween(row.result.startedAt, row.result.submittedAt)).filter(value => value != null && value < 24 * 60);
   const [sectorId, missionId] = key.split('/');
   const started = students.filter(student => results(student).some(item => item.sectorId === sectorId && item.missionId === missionId)
     || (student.drafts || []).some(item => item.sectorId === sectorId && item.missionId === missionId)).length;
   return {
     rows, submitted: rows.length, students: students.length, started,
-    averageFinal: mean(finals), averageFirst: mean(firsts), median: median(finals),
+    averageFinal: mean(finals), median: median(finals),
     high: finals.length ? Math.max(...finals) : null, low: finals.length ? Math.min(...finals) : null,
     minutes: median(minutes),
-    missedFirst: missedFirst.length, retaken: retaken.length, retakeCorrect: retaken.filter(question => question.retryCorrect).length,
     finalized: rows.filter(row => row.result.reviewStatus === 'FINAL').length,
     distribution: BANDS.map(band => ({ ...band, count: finals.filter(value => value >= band.min && value <= band.max).length })),
-    distributionFirst: BANDS.map(band => ({ ...band, count: firsts.filter(value => value >= band.min && value <= band.max).length })),
   };
 }
 
-// Per-question item analysis: first-attempt correct, gained on retake, most common wrong answer.
+// Per-question item analysis uses the final outcome, including successful retries.
 export function itemAnalysis(classroom, key, rows) {
   const bank = classroom.questionBank?.[key] || [];
   const order = bank.length ? bank : [...new Map(rows.flatMap(row => row.result.questions || []).map(question => [question.questionId, { id: question.questionId }])).values()];
   return order.map((question, index) => {
-    const answers = rows.map(row => (row.result.questions || []).find(item => item.questionId === question.id)).filter(Boolean);
-    const firstCorrect = answers.filter(item => item.correct).length;
-    const gained = answers.filter(item => !item.correct && item.retryCorrect).length;
-    const wrong = {};
-    answers.filter(item => !item.correct && item.answer != null).forEach(item => { wrong[item.answer] = (wrong[item.answer] || 0) + 1; });
-    const [commonId, commonCount] = Object.entries(wrong).sort((a, b) => b[1] - a[1])[0] || [];
-    const option = question.options?.find(entry => entry.id === commonId);
+    const answers = rows.map(row => (row.result.questions || []).find(item => item.questionId === question.id))
+      .filter(item => item && (typeof item.correct === 'boolean' || typeof item.retryCorrect === 'boolean'));
+    const correctCount = answers.filter(item => item.correct === true || item.retryCorrect === true).length;
     return {
-      id: question.id, number: index + 1, label: question.skillLabel || `Question ${index + 1}`, prompt: question.prompt || '',
-      total: answers.length, firstCorrect, gained, stillWrong: answers.length - firstCorrect - gained,
-      retaken: answers.filter(item => item.retried).length,
-      commonWrong: commonId ? { label: option ? `${option.label ? `${option.label}. ` : ''}${option.text}` : commonId, count: commonCount } : null,
+      id: question.id, number: index + 1, label: question.skillLabel || 'Question ' + (index + 1), prompt: question.prompt || '',
+      total: answers.length, correctCount, incorrectCount: answers.length - correctCount,
     };
   });
 }
@@ -156,21 +139,19 @@ export function attentionList(classroom) {
 export function classScoreMetrics(classroom) {
   const students = connectedStudents(classroom);
   const scored = students.flatMap(student => results(student).filter(isScored));
-  const retaken = scored.flatMap(item => item.questions || []).filter(question => question.retried);
   return {
     submissions: scored.length,
-    averageFinal: mean(scored.map(finalPercent)), averageFirst: mean(scored.map(firstPercent)),
-    retakes: retaken.length, retakeSuccess: retaken.length ? retaken.filter(question => question.retryCorrect).length / retaken.length * 100 : null,
+    averageFinal: mean(scored.map(finalPercent)),
   };
 }
 
 export function gradebookCsv(classroom, columns) {
   const quote = value => '"' + String(value ?? '').replace(/^[=+@\-\t\r]/, "'$&").replaceAll('"', '""') + '"';
-  const header = ['Student', 'Email', ...columns.flatMap(column => [`${column.sectorName} M${column.number} ${column.title} — final %`, 'First attempt %', 'Difficulty']), 'Average final %', 'Baseline %'];
+  const header = ['Student', 'Email', ...columns.flatMap(column => [`${column.sectorName} M${column.number} ${column.title} — final %`, 'Difficulty']), 'Average final %', 'Baseline %'];
   const lines = connectedStudents(classroom).map(student => {
     const cells = columns.flatMap(column => {
       const { best } = missionCell(student, column);
-      return best ? [round(best.percentage), round(firstPercent(best)), DIFFICULTY[best.difficulty]] : ['', '', ''];
+      return best ? [round(best.percentage), DIFFICULTY[best.difficulty]] : ['', ''];
     });
     return [student.name, student.email, ...cells, round(studentSummary(student).average) ?? '', student.accuracy ?? ''];
   });
@@ -189,9 +170,9 @@ export function sectorGroups(columns) {
 }
 
 // A student's standing in one sector: average of their best mission scores, and missions submitted.
-export function sectorCell(student, group, mode = 'final') {
+export function sectorCell(student, group) {
   const bests = group.columns.map(column => missionCell(student, column).best).filter(Boolean);
-  const values = bests.map(best => mode === 'final' ? best.percentage : firstPercent(best));
+  const values = bests.map(best => best.percentage);
   const inProgress = group.columns.filter(column => { const cell = missionCell(student, column); return !cell.best && (cell.draft || cell.pending); }).length;
   return { average: mean(values), completed: bests.length, total: group.columns.length, inProgress };
 }

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, requestKey, segment } from '../../api/client';
-import { IdentityBeacon } from '../../prototype/components/CharacterBuilderGenerated';
+import AnimatedBeacon from '../beacon/AnimatedBeacon';
+import { firstAttemptBeaconState } from '../beacon/beaconState';
+import { useBeaconChallenge } from '../beacon/ChallengeContext';
 import ContentBlocks from './ContentBlocks';
 import BeaconCheckIn from './BeaconCheckIn';
 import MissionBeacon from './MissionBeacon';
@@ -22,6 +24,8 @@ const savedAnswerText = (question, value) => {
 // After attempt 1 the server reports right/wrong per question (never the right option). Each incorrect
 // question can be retried once; the retry is locked on submit and the final score includes retries.
 export default function MissionSummary({ run, definition, answers, identity, title, sectorName, missionNumber, onRunChange, onBack, onExploration, onNextMission }) {
+  const { refresh: refreshXp } = useBeaconChallenge();
+  useEffect(() => { refreshXp().catch(() => {}); }, [run.rev, refreshXp]);
   const result = run.result;
   const hasQuestionResults = Array.isArray(result.questionResults) && result.questionResults.length > 0;
   // Historical submissions are final: do not offer retry/finalize operations they never supported.
@@ -106,6 +110,13 @@ export default function MissionSummary({ run, definition, answers, identity, tit
     : `You finished with ${correctNow} out of ${total} correct (${percent}%). `
     + (retried ? `You retried ${retried} ${retried === 1 ? 'question' : 'questions'}${improved > 0 ? ` and improved by ${improved} ${improved === 1 ? 'answer' : 'answers'}` : ''}. ` : 'You chose to finish with your first-attempt answers. ')
     + (correctNow === total ? 'Great work using the data to make your decisions!' : `Keep practicing and use evidence before making a claim. You can revisit ${sectorName} Exploration for more support.`);
+  const firstAttemptState = firstAttemptBeaconState(result);
+  const feedbackState = final ? 'celebrate' : flash ? 'listen' : firstAttemptState;
+  const firstAttemptMessage = firstAttemptState === 'celebrate'
+    ? 'Well done on your first attempt! Review your answers and try any questions you missed.'
+    : firstAttemptState === 'encourage'
+      ? 'You can do it! Review the questions you missed, use a hint if you need one, and try another approach.'
+      : 'Your saved result is ready to review below.';
 
   if (retaking && byId[retaking]) {
     const question = byId[retaking];
@@ -123,7 +134,7 @@ export default function MissionSummary({ run, definition, answers, identity, tit
         {retakeError && <p className="ms-retake-error" role="alert">{retakeError}</p>}
         <footer className="remote-run-toolbar"><button type="button" className="btn secondary" onClick={() => setRetaking(null)}>Cancel</button>
           <button type="button" className="btn" disabled={busy === 'retake'} onClick={submitRetake}>{busy === 'retake' ? 'Submitting…' : 'Submit retake'}</button></footer>
-      </div><MissionBeacon key={question.id} identity={identity} question={question} /></div>
+      </div><MissionBeacon key={question.id} identity={identity} question={question} state="encourage" /></div>
     </main>;
   }
 
@@ -143,13 +154,16 @@ export default function MissionSummary({ run, definition, answers, identity, tit
       </div>
       <div className="ms-bar" role="progressbar" aria-label="Mission score" aria-valuemin="0" aria-valuemax="100" aria-valuenow={percent}><div className="ms-fill" style={{ width: `${percent}%` }} /></div>
       <div className="ms-split"><span>{correctNow == null ? `${result.score} of ${result.maximumScore} points` : `${correctNow} of ${total} questions correct`}</span><span>{final ? 'Final score' : 'First attempt'}</span></div>
+      {run.xp?.eligible && <p className="ms-xp"><strong>{run.xp.targetXp} XP</strong> for this result · {run.xp.bestXp} XP personal best at this difficulty. First correct answers earn {run.xp.baseXp} XP; correct retries earn {run.xp.baseXp / 2}. Only improvements add to your total.</p>}
       {result.feedback && <p>{result.feedback}</p>}
     </section>
 
-    {final && <section className="ms-panel ms-beacon" aria-labelledby="ms-beacon-title">
-      <IdentityBeacon identity={identity} className="ms-avatar" />
-      <div><div className="ms-eyebrow">Beacon · Your learning companion</div><h3 id="ms-beacon-title">Your mission recap</h3><p>{recap}</p></div>
-    </section>}
+    <section className="ms-panel ms-beacon" aria-labelledby="ms-beacon-title">
+      <AnimatedBeacon identity={identity} className="ms-feedback-beacon" state={feedbackState}
+        celebrationKey={`${run.runId}:${final ? 'complete' : 'first-attempt'}`} restingState={final ? 'idle' : 'listen'} />
+      <div><h3 id="ms-beacon-title">{final ? 'Mission complete!' : 'Beacon · Your first-attempt recap'}</h3>
+        <p>{final ? recap : firstAttemptMessage}</p></div>
+    </section>
 
     <section className="ms-panel" aria-labelledby="ms-recap-title">
       <div className="ms-heading"><div><h2 id="ms-recap-title">Your question recap</h2>
@@ -170,11 +184,15 @@ export default function MissionSummary({ run, definition, answers, identity, tit
             <button type="button" className="ms-btn secondary" aria-expanded={Boolean(open[item.questionId])} aria-controls={detailId}
               onClick={() => setOpen(current => ({ ...current, [item.questionId]: !current[item.questionId] }))}>{open[item.questionId] ? 'Hide details' : 'View details'}</button>
           </div>
-          {flash?.questionId === item.questionId && <div role="status">
+          {flash?.questionId === item.questionId && <div className="ms-retry-feedback" role="status">
+            {typeof flash.correct === 'boolean' && <AnimatedBeacon identity={identity} className="ms-retry-beacon"
+              state={flash.correct ? 'celebrate' : 'encourage'} celebrationKey={`${run.runId}:retry:${item.questionId}`} />}
+            <div>
             {typeof flash.correct === 'boolean' && <p className={`ms-flash ${flash.correct ? 'yes' : 'no'}`}>{flash.correct
               ? '✓ Your retake was correct. Your score has been updated.'
               : 'Your retake was not correct, so your score stays the same for this question.'}</p>}
             {flash.note && <p className="ms-flash note">Beacon: {flash.note}</p>}
+            </div>
           </div>}
           {open[item.questionId] && <div className="ms-detail" id={detailId}>
             {(question.stimulusIds || []).map(id => <ContentBlocks key={id} runId={run.runId} blocks={definition.stimuli?.find(stimulus => stimulus.id === id)?.content} />)}
