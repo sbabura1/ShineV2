@@ -33,6 +33,10 @@
 .remote-evidence { border-top: 1px solid var(--border); padding-top: 24px; }
 .remote-evidence > label, .remote-follow-up { display: block; margin: 18px 0; }
 .remote-evidence textarea { display: block; margin-top: 8px; }
+/* Nexus: a clear break between the pre-assessment, the hub and the sector list; 20-24px within each. */
+.nexus-page > .remote-baseline-card { margin-bottom: clamp(32px, 4vw, 48px); }
+.nexus-page > .callout { margin: 0 0 20px; }
+.nexus-page > .nexus-layout { margin-bottom: clamp(36px, 4.5vw, 56px); }
 .nexus-header { flex-wrap: wrap; }
 .nexus-header > div { flex: 1 1 360px; min-width: 0; }
 .nexus-challenge-button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; flex-shrink: 0; white-space: nowrap; }
