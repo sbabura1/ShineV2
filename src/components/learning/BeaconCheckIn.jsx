@@ -110,7 +110,7 @@ export default function BeaconCheckIn({ identity, sectorName, question, question
             <span className="ci-pill">{sectorName.toUpperCase()} EXPLORATION</span>
             <h2>{skill ? `Review: ${skill}` : 'Review this question’s skill'}</h2>
             {hint ? <p><strong>Beacon’s tip:</strong> {hint}</p> : <p>Look at how this skill is used in the sector’s examples before trying a similar question again.</p>}
-            <p className="ci-small">Opening Exploration leaves this review. To come back, choose View submission on this mission in the {sectorName} Missions list.</p>
+            <p className="ci-small">Your review stays open while you explore. Choose Return to mission review in {sectorName} Exploration to come back and retake your other questions.</p>
           </div>
           <div className="ci-actions">
             <button type="button" className="ci-btn" onClick={() => onExploration(skill)}>Open {skillName} in Exploration</button>
