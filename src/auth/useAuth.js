@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { confirmSignIn, confirmSignUp, getCurrentUser, signIn, signInWithRedirect, signOut, signUp } from 'aws-amplify/auth';
+import { confirmResetPassword, confirmSignIn, confirmSignUp, getCurrentUser, resetPassword, signIn, signInWithRedirect, signOut, signUp } from 'aws-amplify/auth';
 import { Hub } from 'aws-amplify/utils';
 
 export default function useAuth() {
@@ -81,6 +81,35 @@ export default function useAuth() {
     }
   };
 
+  const requestPasswordReset = async (email) => {
+    setError(''); setMessage(''); setStatus('loading');
+    try {
+      const result = await resetPassword({ username: email });
+      setStatus('unauthenticated');
+      const step = result.nextStep?.resetPasswordStep;
+      if (step === 'CONFIRM_RESET_PASSWORD_WITH_CODE') {
+        const destination = result.nextStep.codeDeliveryDetails?.destination;
+        setMessage(`We sent a reset code to ${destination || 'your email'}. Enter it below with your new password.`);
+        return true;
+      }
+      if (step === 'DONE') { setMessage('Your password has been reset. Sign in to continue.'); return false; }
+      setError(`Cognito requires an additional reset step: ${step || 'unknown step'}.`);
+      return false;
+    } catch (authError) {
+      setStatus('unauthenticated'); setError(authError.message || 'Unable to start password reset.'); return false;
+    }
+  };
+
+  const confirmPasswordReset = async (email, confirmationCode, newPassword) => {
+    setError(''); setMessage(''); setStatus('loading');
+    try {
+      await confirmResetPassword({ username: email, confirmationCode, newPassword });
+      setStatus('unauthenticated'); setMessage('Password updated. Sign in with your new password.'); return true;
+    } catch (authError) {
+      setStatus('unauthenticated'); setError(authError.message || 'Unable to reset password.'); return false;
+    }
+  };
+
   useEffect(() => {
     const initializeAuth = async () => {
       const query = new URLSearchParams(window.location.search);
@@ -101,6 +130,6 @@ export default function useAuth() {
 
   return {
     status, userId, error, message, login, loginWithGoogle, finishNewPasswordSignIn,
-    createAccount, confirmAccount, logout: signOut,
+    createAccount, confirmAccount, requestPasswordReset, confirmPasswordReset, logout: signOut,
   };
 }

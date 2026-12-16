@@ -76,6 +76,8 @@ export default function App() {
         onSignUp={auth.createAccount}
         onConfirmSignIn={auth.finishNewPasswordSignIn}
         onConfirmSignUp={auth.confirmAccount}
+        onRequestPasswordReset={auth.requestPasswordReset}
+        onConfirmPasswordReset={auth.confirmPasswordReset}
         error={auth.error}
         message={auth.message}
         isLoading={auth.status === 'loading'}

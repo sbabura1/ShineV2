@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { ArrowLeft, LockKeyhole, Moon, Sparkles, Sun } from 'lucide-react';
+import { ArrowLeft, KeyRound, LockKeyhole, Mail, Moon, Sparkles, Sun } from 'lucide-react';
 import ShineLogo from './ShineLogo';
 import Button from '../components/ui/Button';
 import { useTheme } from '../prototype/utils/theme';
 
-export default function Login({ onLogin, onGoogleLogin, onSignUp, onConfirmSignIn, onConfirmSignUp, error, message, isLoading }) {
+export default function Login({ onLogin, onGoogleLogin, onSignUp, onConfirmSignIn, onConfirmSignUp, onRequestPasswordReset, onConfirmPasswordReset, error, message, isLoading }) {
   const { theme, toggleTheme } = useTheme();
   const [view, setView] = useState('signIn');
   const [email, setEmail] = useState('');
@@ -24,6 +24,53 @@ export default function Login({ onLogin, onGoogleLogin, onSignUp, onConfirmSignI
   const showSignUp = () => {
     setView('signUp');
     setFormError('');
+  };
+
+  const showForgotPassword = () => {
+    setView('forgotPassword');
+    setFormError('');
+    setConfirmationCode('');
+    setNewPassword('');
+    setConfirmPassword('');
+  };
+
+  const handleForgotPassword = async (event) => {
+    event.preventDefault();
+    if (!email.trim()) {
+      setFormError('Enter the email address for your SHINE account.');
+      return;
+    }
+
+    setFormError('');
+    const codeSent = await onRequestPasswordReset(email.trim());
+    if (codeSent) setView('resetPassword');
+  };
+
+  const handleResendResetCode = async () => {
+    setFormError('');
+    await onRequestPasswordReset(email.trim());
+  };
+
+  const handleResetPassword = async (event) => {
+    event.preventDefault();
+    if (!confirmationCode.trim() || !newPassword || !confirmPassword) {
+      setFormError('Enter the reset code and your new password.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setFormError('Passwords must match.');
+      return;
+    }
+
+    setFormError('');
+    const reset = await onConfirmPasswordReset(email.trim(), confirmationCode.trim(), newPassword);
+    if (reset) {
+      setPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setConfirmationCode('');
+      showSignIn();
+    }
   };
 
   const handleSignIn = async (event) => {
@@ -85,8 +132,17 @@ export default function Login({ onLogin, onGoogleLogin, onSignUp, onConfirmSignI
   const isSignIn = view === 'signIn';
   const isSignUp = view === 'signUp';
   const isNewPassword = view === 'newPassword';
-  const title = isSignIn ? 'Welcome back' : isSignUp ? 'Create account' : isNewPassword ? 'Set new password' : 'Check your email';
-  const copy = isSignIn ? 'Sign in with your SHINE account.' : isSignUp ? 'Create your student account to begin exploring Scalaris. Faculty accounts are provided by an administrator.' : isNewPassword ? 'Set a permanent password to finish signing in.' : 'Enter the confirmation code sent to your email.';
+  const isForgotPassword = view === 'forgotPassword';
+  const isResetPassword = view === 'resetPassword';
+  const headings = {
+    signIn: ['Welcome back', 'Sign in with your SHINE account.'],
+    signUp: ['Create account', 'Create your student account to begin exploring Scalaris. Faculty accounts are provided by an administrator.'],
+    newPassword: ['Set new password', 'Set a permanent password to finish signing in.'],
+    forgotPassword: ['Reset password', 'Enter your account email and we will send you a code to reset your password.'],
+    resetPassword: ['Choose a new password', 'Enter the code from your email and pick a new password.'],
+    confirm: ['Check your email', 'Enter the confirmation code sent to your email.'],
+  };
+  const [title, copy] = headings[view];
 
   return (
     <main className="login-page">
@@ -117,7 +173,7 @@ export default function Login({ onLogin, onGoogleLogin, onSignUp, onConfirmSignI
             {(formError || error) && <div className="shine-login-error" role="alert">{formError || error}</div>}
             {message && <div className="shine-login-message" role="status">{message}</div>}
             <div className="shine-field"><label htmlFor="loginEmail">Email address</label><input id="loginEmail" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" placeholder="you@example.edu" disabled={isLoading} /></div>
-            <div className="shine-field"><label htmlFor="loginPassword">Password</label><input id="loginPassword" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" placeholder="Enter your password" disabled={isLoading} /></div>
+            <div className="shine-field shine-field-with-link"><label htmlFor="loginPassword">Password</label><input id="loginPassword" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" placeholder="Enter your password" disabled={isLoading} /><div className="shine-field-link"><button className="shine-text-link" type="button" onClick={showForgotPassword} disabled={isLoading}>Forgot password?</button></div></div>
             <Button type="submit" disabled={isLoading}><LockKeyhole size={17} /> {isLoading ? 'Signing in...' : 'Sign In'}</Button>
             <div className="shine-divider">or</div>
             <button className="shine-google-button" type="button" onClick={onGoogleLogin} disabled={isLoading}><span className="google-mark" aria-hidden="true" /> Continue with Google</button>
@@ -148,6 +204,28 @@ export default function Login({ onLogin, onGoogleLogin, onSignUp, onConfirmSignI
               <Button type="submit" disabled={isLoading}><LockKeyhole size={17} /> {isLoading ? 'Confirming...' : 'Confirm Account'}</Button>
               <Button type="button" variant="ghost" onClick={showSignIn} disabled={isLoading}><ArrowLeft size={16} /> Back to Sign In</Button>
             </div>
+          </form>}
+
+          {isForgotPassword && <form className="shine-card-content" onSubmit={handleForgotPassword}>
+            {(formError || error) && <div className="shine-login-error" role="alert">{formError || error}</div>}
+            <div className="shine-field"><label htmlFor="forgotEmail">Email address</label><input id="forgotEmail" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" placeholder="you@example.edu" disabled={isLoading} /></div>
+            <div className="shine-auth-actions">
+              <Button type="submit" disabled={isLoading}><Mail size={17} /> {isLoading ? 'Sending code...' : 'Send Reset Code'}</Button>
+              <Button type="button" variant="ghost" onClick={showSignIn} disabled={isLoading}><ArrowLeft size={16} /> Back to Sign In</Button>
+            </div>
+          </form>}
+
+          {isResetPassword && <form className="shine-card-content" onSubmit={handleResetPassword}>
+            {(formError || error) && <div className="shine-login-error" role="alert">{formError || error}</div>}
+            {message && <div className="shine-login-message" role="status">{message}</div>}
+            <div className="shine-field"><label htmlFor="resetCode">Reset code</label><input id="resetCode" value={confirmationCode} onChange={(event) => setConfirmationCode(event.target.value)} inputMode="numeric" autoComplete="one-time-code" placeholder="Enter code" disabled={isLoading} /></div>
+            <div className="shine-field"><label htmlFor="resetNewPassword">New password</label><input id="resetNewPassword" type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} autoComplete="new-password" placeholder="Create a new password" disabled={isLoading} /></div>
+            <div className="shine-field"><label htmlFor="resetConfirmPassword">Confirm new password</label><input id="resetConfirmPassword" type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" placeholder="Re-enter new password" disabled={isLoading} /></div>
+            <div className="shine-auth-actions">
+              <Button type="submit" disabled={isLoading}><KeyRound size={17} /> {isLoading ? 'Resetting password...' : 'Reset Password'}</Button>
+              <Button type="button" variant="ghost" onClick={showSignIn} disabled={isLoading}><ArrowLeft size={16} /> Back to Sign In</Button>
+            </div>
+            <div className="shine-auth-switch">Didn't get a code? <button type="button" onClick={handleResendResetCode} disabled={isLoading}>Resend code</button></div>
           </form>}
 
           {isNewPassword && <form className="shine-card-content" onSubmit={handleNewPassword}>
