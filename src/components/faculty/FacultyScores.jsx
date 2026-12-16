@@ -39,13 +39,13 @@ export function Gradebook({ classroom, sector: focus, onSelectStudent, onFocusSe
   const studentAverage = student => mean((group ? group.columns : columns).map(column => value(missionCell(student, column).best)).filter(item => item != null));
   const exportCsv = () => {
     const url = URL.createObjectURL(new Blob([gradebookCsv(classroom, group ? group.columns : columns)], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a'); link.href = url; link.download = `${classroom.course.replace(/[^a-z0-9]/gi, '-')}-${group ? group.sectorId : 'all'}-gradebook.csv`; link.click();
+    const link = document.createElement('a'); link.href = url; link.download = `${classroom.course.replace(/[^a-z0-9]/gi, '-')}-${group ? group.sectorId : 'all'}-student-progress.csv`; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const studentHeader = student => <th scope="row" className="fs-sticky"><button className="fs-student-link" onClick={() => onSelectStudent(student)}><span className="fd-person"><Avatar name={student.name} /><span><strong>{student.name}</strong><small>{activityLabel(student.lastActive)}</small></span></span></button></th>;
   return <section className="fd-panel"><div className="fd-section-heading"><div>
       {group && <button className="fd-text-button fs-crumb" onClick={() => onFocusSector(null)}><ArrowLeft size={15} />All sectors</button>}
-      <h2>{group ? `${group.sectorName} gradebook` : 'Gradebook'}</h2>
+      <h2>{group ? `${group.sectorName} student progress` : 'Student Progress'}</h2>
       <p className="fd-section-description">{group ? `Every ${group.sectorName} mission. Each cell shows the student's best score across difficulties.` : 'Each sector shows the student\'s average across its missions. Open a sector to see its missions.'}</p></div>
     <button className="fd-button fd-secondary" onClick={exportCsv} disabled={!students.length}><Download size={16} />Export CSV</button></div>
     <div className="fd-toolbar">
