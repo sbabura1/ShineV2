@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import SectorMissionSummary from './SectorMissionSummary';
 import { SectorCheckOutReflection, SectorEntryCheckIn } from './SectorReflection';
-import { IdentityBeacon } from './CharacterBuilderGenerated';
 import './sector-hub.css';
 
 const DEFAULT_TIPS = [
@@ -89,7 +88,7 @@ function Exploration({ sector, focus }) {
   </section>;
 }
 
-function Missions({ sector, progress, done, complete, onMission, onSummary }) {
+function Missions({ sector, progress, done, onMission }) {
   const [levels, setLevels] = useState({});
   const total = sector.missions.length;
   return <section className="sx-panel" aria-labelledby="sx-missions">
@@ -120,43 +119,23 @@ function Missions({ sector, progress, done, complete, onMission, onSummary }) {
         </div>
       </article>;
     })}
-    <div className="sx-mission-row">
-      <div className="sx-mission-info"><strong>Mission Summary</strong><small>Overall performance and cross-sector skill comparison</small></div>
-      <button type="button" className="sx-btn" disabled={!complete} onClick={onSummary}>View</button>
-    </div>
     <p className="sx-muted sx-small">Every difficulty keeps its own saved work. Completing any one difficulty completes the mission.</p>
   </section>;
 }
 
 // Unlocked once every mission in the sector is complete at any one difficulty.
 function CheckOut({ sector, sectors, progress, identity, userId, total }) {
-  const nextSector = sectors.find(item => item.enabled && item.id !== sector.id
-    && !progress.sectors.find(entry => entry.sectorId === item.id)?.completed);
   return <section className="sx-checkout">
-    <section className="sx-panel" aria-labelledby="sx-complete-title">
-      <h2 className="sx-summary-title" id="sx-complete-title">{sector.name} Sector Complete</h2>
-      <p className="sx-summary-sub">{sector.label} &nbsp;|&nbsp; {total} / {total} missions</p>
-      <dl className="sx-stat-list">
-        <div><dt>Missions completed</dt><dd>{total} / {total}</dd></div>
-        <div><dt>Sector status</dt><dd>Complete</dd></div>
-        <div><dt>Next sector</dt><dd>{nextSector?.name || 'All available sectors complete'}</dd></div>
-      </dl>
-      <div className="sx-beacon-note">
-        <IdentityBeacon identity={identity} className="sx-note-beacon" />
-        <div><strong>Beacon</strong><p>You completed every {sector.name} mission. Try these skills in a new setting.</p></div>
-      </div>
-    </section>
-    <SectorMissionSummary sector={sector} progress={progress} accessKey={sectors.filter(item => item.enabled).map(item => item.id).sort().join(',')} />
+    <SectorMissionSummary sector={sector} progress={progress} identity={identity} accessKey={sectors.filter(item => item.enabled).map(item => item.id).sort().join(',')} />
     <SectorCheckOutReflection key={sector.id} userId={userId} sector={sector} identity={identity} total={total} />
   </section>;
 }
 
-export default function SectorHub({ sector, sectors = [], progress, identity, userId, explorationFocus, onBack, onMission }) {
+export default function SectorHub({ sector, sectors = [], progress, identity, userId, explorationFocus, onBack, onMission, onChallenge }) {
   const total = sector.missions.length;
   const done = sector.missions.filter(mission => progress.missions.some(item =>
     item.sectorId === sector.id && item.missionId === mission.id && item.completed)).length;
   const complete = Boolean(progress.sectors.find(item => item.sectorId === sector.id)?.completed) || (total > 0 && done === total);
-  const showSummary = () => document.getElementById('sx-summary-title')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 
   // Before the sector is complete the locked check-out sits at the end of the page; once complete it moves above the work.
   const checkOut = <>
@@ -179,6 +158,7 @@ export default function SectorHub({ sector, sectors = [], progress, identity, us
       <div className="sx-header-status">
         <div className="sx-header-count">{done} / {total} missions</div>
         <div className={`sx-header-state${complete ? ' done' : ''}`}>{complete ? '✓ Sector complete' : done > 0 ? 'Sector in progress' : 'Sector entry'}</div>
+        {onChallenge && <button type="button" className="sx-btn primary sx-challenge-link" onClick={onChallenge}>Challenge Beacon</button>}
       </div>
     </header>
 
@@ -188,7 +168,7 @@ export default function SectorHub({ sector, sectors = [], progress, identity, us
     {complete && checkOut}
     <div className="sx-split sx-work">
       <Exploration sector={sector} focus={explorationFocus} />
-      <Missions sector={sector} progress={progress} done={done} complete={complete} onMission={onMission} onSummary={showSummary} />
+      <Missions sector={sector} progress={progress} done={done} onMission={onMission} />
     </div>
     {!complete && checkOut}
   </div></main>;

@@ -6,9 +6,12 @@ import { BeaconLoading } from '../components/loading/BeaconLoading';
 import useDelayedLoading from '../components/loading/useDelayedLoading';
 import { useTheme } from '../prototype/utils/theme';
 import { accountDestination, consumeSignInDestination } from './redirect';
+import { cacheBeaconAppearance, readBeaconAppearance } from '../components/beacon/beaconAppearance';
+import { ChallengeProvider } from '../components/beacon/ChallengeContext';
 
-export default function AccountRouter({ onLogout, loadingAlreadyVisible = false }) {
+function AccountRouterContent({ userId, onLogout, loadingAlreadyVisible = false }) {
   const [account, setAccount] = useState(null);
+  const [cachedAppearance] = useState(() => readBeaconAppearance(userId));
   const [error, setError] = useState(null);
   const [retry, setRetry] = useState(0);
   const [routeReady, setRouteReady] = useState(false);
@@ -24,7 +27,7 @@ export default function AccountRouter({ onLogout, loadingAlreadyVisible = false 
       if (!['student', 'faculty'].includes(result.accountRole) || !result.profile || typeof result.profile !== 'object') {
         throw new Error('Your account access is not configured. Contact your administrator.');
       }
-      if (active) setAccount(result);
+      if (active) { cacheBeaconAppearance(result.userId, result.profile); setAccount(result); }
     }).catch(failure => { if (active) setError(failure); });
     return () => { active = false; };
   }, [retry]);
@@ -50,7 +53,11 @@ export default function AccountRouter({ onLogout, loadingAlreadyVisible = false 
     <button type="button" className="btn" onClick={() => setRetry(value => value + 1)}>Retry</button>
     <button type="button" className="btn secondary" onClick={onLogout}>Sign out</button>
   </section></main></div>;
-  if (!account || !routeReady) return loading ? <BeaconLoading variant={window.location.hash.startsWith('#/assessments/pre') ? 'assessment' : 'account'} fullPage /> : <div className="app beacon-loading-placeholder beacon-loading-placeholder--full" aria-busy="true" />;
+  if (!account || !routeReady) return loading ? <BeaconLoading identity={account?.profile || cachedAppearance} variant={window.location.hash.startsWith('#/assessments/pre') ? 'assessment' : 'account'} fullPage /> : <div className="app beacon-loading-placeholder beacon-loading-placeholder--full" aria-busy="true" />;
   if (account.accountRole === 'faculty') return <FacultyDashboard profile={account.profile} onLogout={onLogout} />;
   return <ScalarisApp initialProfile={account.profile} initialUserId={account.userId} onLogout={onLogout} loadingAlreadyVisible={loadingShown.current} />;
+}
+
+export default function AccountRouter(props) {
+  return <ChallengeProvider key={props.userId || 'anonymous'} userId={props.userId}><AccountRouterContent {...props} /></ChallengeProvider>;
 }

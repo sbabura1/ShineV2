@@ -64,7 +64,7 @@ export default function App() {
   };
 
   if (auth.status === 'authenticated' && authenticatedRouteReady) {
-    return <AccountRouter key={auth.userId} onLogout={auth.logout} loadingAlreadyVisible={loadingAlreadyVisible.current} />;
+    return <AccountRouter key={auth.userId} userId={auth.userId} onLogout={auth.logout} loadingAlreadyVisible={loadingAlreadyVisible.current} />;
   }
 
   if (publicScreen === 'login') {

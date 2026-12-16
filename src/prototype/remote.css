@@ -33,6 +33,9 @@
 .remote-evidence { border-top: 1px solid var(--border); padding-top: 24px; }
 .remote-evidence > label, .remote-follow-up { display: block; margin: 18px 0; }
 .remote-evidence textarea { display: block; margin-top: 8px; }
+.nexus-header { flex-wrap: wrap; }
+.nexus-header > div { flex: 1 1 360px; min-width: 0; }
+.nexus-challenge-button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; flex-shrink: 0; white-space: nowrap; }
 .source-table-scroll { overflow-x: auto; margin: 18px 0; max-width: 100%; }
 .source-table { border-collapse: collapse; width: 100%; min-width: 0; font-size: 14px; }
 .source-table td, .source-table th { border: 1px solid var(--border); padding: 10px 12px; white-space: normal; text-align: left; vertical-align: top; }
@@ -92,11 +95,14 @@
   .remote-result-heading { gap: 12px; }
   .remote-result-heading .btn { min-height: 44px; padding: 8px 12px; font-size: 14px; }
 }
-.mission-beacon { position: sticky; top: 100px; min-width: 0; max-height: calc(100dvh - 116px); overflow-y: auto; padding: 22px; color: var(--text); background: var(--surface); border: 1px solid var(--card-border); border-radius: var(--radius-panel); scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.mission-beacon { position: sticky; top: 100px; display: flex; flex-direction: column; min-width: 0; max-height: calc(100dvh - 116px); overflow: hidden; padding: 22px; color: var(--text); background: var(--surface); border: 1px solid var(--card-border); border-radius: var(--radius-panel); }
+.mission-beacon-presence { flex: none; min-width: 0; }
+.mission-beacon-content { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--border) transparent; scroll-padding-block: 8px; }
+.mission-beacon-content:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; border-radius: 4px; }
 .mission-beacon header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .mission-beacon h2 { margin: 0; font-size: 20px; }
 .mission-beacon header span { color: var(--text-muted); font-size: 12px; }
-.mission-beacon-image { display: block; width: 148px; height: 148px; object-fit: contain; margin: 18px auto; border-radius: 12px; }
+.mission-beacon-image { display: block; width: 249.6px; height: 293.28px; max-height: max(64px, calc(100dvh - 340px)); margin: 18px auto; }
 .mission-beacon-message { margin: 0; font-size: 14px; line-height: 1.65; }
 .mission-beacon-unavailable { margin: 18px 0 12px; padding-top: 16px; border-top: 1px solid var(--card-border); color: var(--text-muted); font-size: 12px; line-height: 1.6; }
 .mission-beacon-controls { display: grid; gap: 8px; }
@@ -137,18 +143,17 @@
 @media (max-width: 1000px) {
   .remote-mission .remote-run-layout { gap: 20px; }
   .mission-beacon { padding: 18px; }
-  .mission-beacon-image { width: 120px; height: 120px; }
+  .mission-beacon-image { width: 187.2px; height: 219.96px; }
   .remote-run .mc-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
   .remote-mission .remote-run-layout { grid-template-columns: minmax(0, 1fr); }
-  .mission-beacon { position: static; grid-row: 1; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px 16px; max-height: none; overflow-y: visible; padding: 16px; }
-  .mission-beacon-image { grid-column: 1; grid-row: 1 / span 2; width: 64px; height: 72px; margin: 0; }
-  .mission-beacon header, .mission-beacon-message { grid-column: 2; }
+  .mission-beacon { position: static; grid-row: 1; gap: 12px; padding: 16px; }
+  .mission-beacon-presence { display: grid; grid-template-columns: 99.84px minmax(0, 1fr); align-items: center; gap: 16px; }
+  .mission-beacon-image { grid-column: 1; grid-row: 1; width: 99.84px; height: 112.32px; max-height: none; margin: 0; }
+  .mission-beacon header { flex-wrap: wrap; grid-column: 2; grid-row: 1; }
   .mission-beacon-message { font-size: 13px; }
-  .mission-beacon-unavailable { grid-column: 1 / -1; margin: 8px 0 0; padding-top: 10px; }
-  .mission-beacon-target, .mission-beacon-guidance-slot { grid-column: 1 / -1; }
-  .mission-beacon-tools { grid-column: 1 / -1; }
+  .mission-beacon-unavailable { margin: 8px 0 0; padding-top: 10px; }
   .mission-beacon-tools summary { min-height: 44px; padding: 12px 0; }
   .mission-beacon-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .mission-beacon-pair { grid-column: 1 / -1; gap: 6px; }

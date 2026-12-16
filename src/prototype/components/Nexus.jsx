@@ -1,8 +1,9 @@
 import SectorIcon from './SectorIcon';
+import { ArrowRight } from 'lucide-react';
 import { displaySectors } from '../utils/sectorCatalog';
 // Coordinates are presentation only; sector names, availability and progress come from the API.
 const positions = [[15,16],[34,10],[63,11],[84,19],[9,38],[27,35],[79,35],[91,48],[8,64],[26,71],[76,72],[91,70],[38,87],[63,88]];
-export default function Nexus({ profile, sectors: availableSectors, access, progress, lastVisited, onResume, onSector, onPreAssessment }) {
+export default function Nexus({ profile, sectors: availableSectors, access, progress, lastVisited, onResume, onSector, onPreAssessment, onChallenge }) {
   const sectors = displaySectors(availableSectors, access);
   const disabledLabel = access?.classId ? 'Not enabled for class' : 'Unavailable';
   const baseline = progress.baseline;
@@ -15,7 +16,9 @@ export default function Nexus({ profile, sectors: availableSectors, access, prog
   const difficultyLabel = lastSector?.difficultyLevels?.find(level => level.id === lastVisited?.difficulty)?.label || lastVisited?.difficulty;
   const baselineLabel = baseline.submittedAt ? 'View submitted pre-assessment' : baseline.activeRunId ? 'Continue pre-assessment' : 'Begin pre-assessment';
   return <main className="page"><section className="card remote-baseline-card"><div><div className="eyebrow">Your starting point</div><h2>Pre-assessment</h2><p>{baseline.submittedAt ? 'Completed. Your responses and result are saved.' : 'Save and resume your baseline before its one final submission.'}</p></div><button type="button" className="btn gold" onClick={onPreAssessment}>{baselineLabel}</button></section>
-    <header className="section-title"><div><div className="eyebrow">Central Hub</div><h1>Welcome to The Nexus{profile.name ? `, ${profile.name.split(' ')[0]}` : ''}</h1><p>Continue your saved work or explore an available sector.</p></div></header>
+    <header className="section-title nexus-header"><div><div className="eyebrow">Central Hub</div><h1>Welcome to The Nexus{profile.name ? `, ${profile.name.split(' ')[0]}` : ''}</h1><p>Continue your saved work or explore an available sector.</p></div>
+      {onChallenge && <button type="button" className="btn nexus-challenge-button" onClick={onChallenge}>Challenge Beacon <ArrowRight size={16} aria-hidden="true" /></button>}
+    </header>
     {access?.classId && open.length === 0 && <p className="callout" role="status">Your teacher has not enabled any sectors for this class yet. You can still update your identity or complete your pre-assessment.</p>}
     {sectors.length > 0 && <div className="nexus-layout">
       <section className="card nexus-resume-card" aria-label="Your progress"><div><h2>Your progress</h2>{canResume ? <p>Last visited: <strong>{lastSector.name}</strong>{lastMission && <> / {lastMission.title} / {difficultyLabel}</>}</p> : <p>{lastVisited ? 'Your last visited path is currently unavailable. Choose an available sector to continue learning.' : 'Visit a sector to start your learning path.'}</p>}</div>{canResume && <button type="button" className="btn" onClick={() => onResume(lastVisited)}>Continue where you left off</button>}</section>

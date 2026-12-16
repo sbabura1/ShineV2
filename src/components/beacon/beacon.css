@@ -1,0 +1,106 @@
+.animated-beacon {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  display: inline-block;
+  flex: none;
+  width: 192px;
+  height: 225.6px;
+  vertical-align: middle;
+}
+.animated-beacon svg { display: block; width: 100%; height: 100%; overflow: visible; font-family: var(--font-ui); }
+.beacon-backlight { display: none; pointer-events: none; }
+.beacon-backlight-color { stop-color: var(--primary); }
+html[data-theme="dark"] .beacon-backlight { display: block; }
+.beacon-coat-light { stop-color: var(--beacon-coat); }
+.beacon-coat-shade { stop-color: color-mix(in srgb, var(--beacon-coat) 72%, #586f7a); }
+.beacon-face-light { stop-color: color-mix(in srgb, var(--beacon-face) 80%, #687987); }
+.beacon-face-shade { stop-color: var(--beacon-face); }
+.beacon-ground { fill: var(--text); opacity: .12; }
+.beacon-primary { fill: var(--primary); }
+.beacon-success { fill: var(--success); }
+.beacon-gold { fill: var(--button-gold); }
+.beacon-logo-primary { stroke: var(--button-primary); }
+.beacon-logo-gold { stroke: var(--button-gold); }
+.beacon-logo-success { stroke: var(--button-good); }
+.beacon-shoes { stroke: var(--beacon-shoes); }
+.beacon-features { fill: var(--beacon-feature); }
+.beacon-brows, .beacon-mouth-neutral, .beacon-mouth-encourage { stroke: var(--beacon-feature); }
+.beacon-pupils { fill: var(--beacon-pupil); }
+.beacon-eye-shine { fill: var(--beacon-feature); }
+.beacon-antenna { fill: var(--beacon-bulb); }
+.beacon-glow-color { stop-color: var(--beacon-bulb); }
+.beacon-head { transform-origin: 200px 180px; transition: transform 200ms var(--ease-out); }
+.beacon-brows, .beacon-eyes, .beacon-blink { transform-origin: 200px 140px; }
+.beacon-brows, .beacon-eyes, .beacon-pupils { transition: transform 200ms var(--ease-out); }
+.beacon-blink { animation: beacon-blink 2s linear infinite; }
+.beacon-character { transform-origin: 200px 330px; }
+.beacon-arm-right { transform-origin: 259px 245px; transition: transform 200ms var(--ease-out); }
+.beacon-mouth-encourage, .beacon-mouth-think, .beacon-mouth-talk, .beacon-mouth-smile,
+.beacon-thought, .beacon-confetti, .beacon-banner, .beacon-celebrate-arms { display: none; }
+.beacon-thought { fill: var(--button-primary); transform-origin: 320px 45px; }
+.beacon-thought text { fill: var(--on-button-primary); }
+.beacon-banner-paper { fill: var(--button-gold); stroke: var(--gold-color); }
+.beacon-banner text { fill: var(--on-button-gold); }
+
+[data-beacon-state="idle"] .beacon-character { animation: beacon-breathe 4s var(--ease-in-out) 1; }
+[data-beacon-state="listen"] .beacon-head { transform: rotate(-5deg); }
+[data-beacon-state="listen"] .beacon-pupils { transform: translate(5px, 1px); }
+[data-beacon-state="listen"] .beacon-brows { transform: translateY(-5px) scaleX(1.05); }
+[data-beacon-state="listen"] .beacon-eyes { transform: scale(1.1); }
+[data-beacon-state="think"] .beacon-head { transform: rotate(5deg); }
+[data-beacon-state="think"] .beacon-pupils { transform: translate(-5px, -4px); }
+[data-beacon-state="think"] .beacon-eyes { transform: scaleY(.78); }
+[data-beacon-state="think"] .beacon-brows { transform: translateY(1px) rotate(-5deg); }
+[data-beacon-state="think"] .beacon-antenna { animation: beacon-pulse 1s var(--ease-in-out) infinite; }
+[data-beacon-state="think"] .beacon-thought { display: block; animation: beacon-thought 1300ms var(--ease-in-out) infinite alternate; }
+[data-beacon-state="think"] .beacon-mouth-think { display: block; }
+[data-beacon-state="talk"] .beacon-mouth-talk { display: block; transform-origin: 200px 175px; animation: beacon-talk 250ms var(--ease-in-out) 6 alternate; }
+[data-beacon-state="talk"] .beacon-brows { transform: translateY(-3px); }
+[data-beacon-state="talk"] .beacon-arm-right { transform: rotate(-7deg); }
+[data-beacon-state="encourage"] .beacon-head { transform: rotate(-4deg); }
+[data-beacon-state="encourage"] .beacon-brows { transform: translateY(3px) scaleX(.9); }
+[data-beacon-state="encourage"] .beacon-eyes { transform: scaleY(.82); }
+[data-beacon-state="encourage"] .beacon-mouth-encourage, [data-beacon-state="encourage"] .beacon-banner { display: block; }
+[data-beacon-state="celebrate"] .beacon-character { animation: beacon-celebrate 650ms var(--ease-in-out) 4; }
+[data-beacon-state="celebrate"] .beacon-confetti { display: block; transform-origin: 200px 100px; animation: beacon-confetti 650ms var(--ease-in-out) 4 alternate; }
+[data-beacon-state="celebrate"] .beacon-celebrate-arms, [data-beacon-state="celebrate"] .beacon-mouth-smile { display: block; }
+[data-beacon-state="celebrate"] .beacon-brows { transform: translateY(-8px) scaleX(1.08); }
+[data-beacon-state="celebrate"] .beacon-eyes { transform: scale(1.16); }
+[data-beacon-state="celebrate"] .beacon-mouth-smile { transform: scale(1.18); transform-origin: 200px 182px; }
+:is([data-beacon-state="celebrate"], [data-beacon-state="encourage"]) :is(.beacon-arm-left, .beacon-arm-right),
+:is([data-beacon-state="celebrate"], [data-beacon-state="encourage"], [data-beacon-state="think"], [data-beacon-state="talk"]) .beacon-mouth-neutral { display: none; }
+
+@keyframes beacon-breathe { 50% { transform: translateY(-4px); } }
+@keyframes beacon-blink { 0%, 54%, 58%, 100% { transform: scaleY(1); } 56% { transform: scaleY(.08); } }
+@keyframes beacon-pulse { 50% { opacity: .6; } }
+@keyframes beacon-thought { from { opacity: .65; transform: scale(.96); } to { opacity: 1; transform: scale(1.04); } }
+@keyframes beacon-talk { from { transform: scaleY(.4); } to { transform: scaleY(1.1); } }
+@keyframes beacon-celebrate { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-10px) rotate(-5deg); } 75% { transform: translateY(-10px) rotate(5deg); } }
+@keyframes beacon-confetti { from { opacity: .8; transform: translateY(-8px) rotate(-3deg); } to { opacity: 1; transform: translateY(14px) rotate(3deg); } }
+
+.animated-beacon[data-motion-paused="true"] * { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .animated-beacon * { animation: none !important; transition: none !important; }
+}
+
+.character-builder-beacon .beacon-appearance-preview { width: min(100%, 324px); height: 360px; position: relative; z-index: 1; }
+.beacon-preview-control { display: grid; gap: 8px; margin: 16px 0; color: var(--text-muted); font-size: 14px; }
+.beacon-preview-control select { width: 100%; min-height: 44px; font: inherit; color: var(--text); }
+.character-builder .builder-field { display: grid; align-content: start; gap: 7px; min-width: 0; }
+.character-builder .builder-field > label { margin: 0; }
+.beacon-save-status { margin-top: 12px; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+.beacon-save-status p { margin: 6px 0; }
+.beacon-save-status .beacon-save-error { color: var(--danger); }
+.beacon-save-status .btn { margin-top: 8px; }
+.beacon-bare-feet, .beacon-robot-core { display: none; }
+.animated-beacon[data-forfeit-shoes="true"] .beacon-sneakers,
+.animated-beacon[data-forfeit-shirt="true"] .beacon-shirt-details,
+.animated-beacon[data-forfeit-antenna="true"] .beacon-bulb-glow { display: none; }
+.animated-beacon[data-forfeit-shoes="true"] .beacon-bare-feet,
+.animated-beacon[data-forfeit-shirt="true"] .beacon-robot-core { display: block; }
+.animated-beacon[data-forfeit-shirt="true"] .beacon-coat-light { stop-color: #a4b3bb; }
+.animated-beacon[data-forfeit-shirt="true"] .beacon-coat-shade { stop-color: #617987; }
+.animated-beacon[data-forfeit-antenna="true"] .beacon-antenna { fill: #171717; animation: none; }
+.beacon-forfeit-status { color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+.beacon-forfeit-status p { margin: 4px 0; }
+.beacon-forfeit-status time { color: var(--text); font-variant-numeric: tabular-nums; }

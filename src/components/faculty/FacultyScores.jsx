@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowLeft, Check, ChevronDown, ChevronRight, Download, S
 import { Avatar, Empty, Status } from './FacultyViews';
 import { activityLabel } from './facultyData';
 import {
-  DIFFICULTY, LOW_SCORE, connectedStudents, firstPercent, gradebookCsv, isScored, itemAnalysis,
+  DIFFICULTY, LOW_SCORE, connectedStudents, gradebookCsv, isScored, itemAnalysis,
   mean, missionCell, missionColumns, percentLabel, reflectionSummary, results, sectorCell, sectorClassStats, sectorGroups, studentSummary, trackOptions, trackStats,
 } from './scoreStats';
 import './faculty-scores.css';
@@ -33,10 +33,9 @@ export function Gradebook({ classroom, sector: focus, onSelectStudent, onFocusSe
   const columns = useMemo(() => missionColumns(classroom), [classroom]);
   const groups = useMemo(() => sectorGroups(columns), [columns]);
   const [search, setSearch] = useState('');
-  const [mode, setMode] = useState('final');
   const group = groups.find(item => item.sectorId === focus) || null;
   const students = connectedStudents(classroom).filter(student => `${student.name} ${student.email}`.toLowerCase().includes(search.toLowerCase()));
-  const value = result => result ? (mode === 'final' ? result.percentage : firstPercent(result)) : null;
+  const value = result => result?.percentage ?? null;
   const studentAverage = student => mean((group ? group.columns : columns).map(column => value(missionCell(student, column).best)).filter(item => item != null));
   const exportCsv = () => {
     const url = URL.createObjectURL(new Blob([gradebookCsv(classroom, group ? group.columns : columns)], { type: 'text/csv;charset=utf-8' }));
@@ -53,10 +52,6 @@ export function Gradebook({ classroom, sector: focus, onSelectStudent, onFocusSe
       <label className="fd-search"><Search size={17} /><span className="fd-sr-only">Search students</span><input placeholder="Search students…" value={search} onChange={event => setSearch(event.target.value)} /></label>
       <div className="fs-filters">
         {groups.length > 1 && <select aria-label="Sector" value={group ? group.sectorId : 'all'} onChange={event => onFocusSector(event.target.value === 'all' ? null : event.target.value)}><option value="all">All sectors (summary)</option>{groups.map(item => <option key={item.sectorId} value={item.sectorId}>{item.sectorName}</option>)}</select>}
-        <div className="fs-segmented" role="group" aria-label="Score shown">
-          <button type="button" aria-pressed={mode === 'final'} onClick={() => setMode('final')}>Final score</button>
-          <button type="button" aria-pressed={mode === 'first'} onClick={() => setMode('first')}>First attempt</button>
-        </div>
       </div>
     </div>
     {!columns.length ? <Empty title="No missions yet">Allow a sector in class settings to see its missions here.</Empty>
@@ -69,7 +64,7 @@ export function Gradebook({ classroom, sector: focus, onSelectStudent, onFocusSe
             const cell = missionCell(student, column);
             const score = value(cell.best);
             return <td key={column.key}><button className="fs-cell" onClick={() => onSelectStudent(student, column)} aria-label={`${student.name}, ${column.title}: ${score == null ? (cell.pending ? 'awaiting review' : cell.draft ? 'in progress' : 'not started') : `${percentLabel(score)}, ${DIFFICULTY[cell.best.difficulty]}`}`}>
-              {score != null ? <><strong>{percentLabel(score)}{score < LOW_SCORE && <LowFlag />}</strong><small>{mode === 'final' && cell.best.firstAttempt ? `1st ${percentLabel(firstPercent(cell.best))}${cell.best.reviewStatus === 'OPEN' ? ' · ' : ''}` : ''}{cell.best.reviewStatus === 'OPEN' ? 'reviewing' : ''}</small><span className="fs-difficulty">{DIFFICULTY[cell.best.difficulty]}</span></>
+              {score != null ? <><strong>{percentLabel(score)}{score < LOW_SCORE && <LowFlag />}</strong><small>{cell.best.reviewStatus === 'OPEN' ? 'reviewing' : ''}</small><span className="fs-difficulty">{DIFFICULTY[cell.best.difficulty]}</span></>
                 : cell.pending ? <span className="fd-status">Awaiting review</span>
                 : cell.draft ? <small>In progress · {cell.draft.answeredCount} answered</small>
                 : <span className="fs-empty-cell" aria-hidden="true">—</span>}
@@ -87,7 +82,7 @@ export function Gradebook({ classroom, sector: focus, onSelectStudent, onFocusSe
         <tbody>{students.map(student => <tr key={student.id}>
           {studentHeader(student)}
           {groups.map(item => {
-            const cell = sectorCell(student, item, mode);
+            const cell = sectorCell(student, item);
             return <td key={item.sectorId}><button className="fs-cell" onClick={() => onFocusSector(item.sectorId)} aria-label={`${student.name}, ${item.sectorName}: ${cell.average == null ? 'no scores' : percentLabel(cell.average)}, ${cell.completed} of ${cell.total} missions`}>
               {cell.average != null ? <strong>{percentLabel(cell.average)}{cell.average < LOW_SCORE && <LowFlag />}</strong> : <span className="fs-empty-cell" aria-hidden="true">—</span>}
               <small>{cell.completed}/{cell.total} missions{cell.inProgress ? ` · ${cell.inProgress} in progress` : ''}</small>
@@ -134,7 +129,6 @@ function TallyBars({ items, total, bind, empty }) {
 export function Insights({ classroom, onSelectStudent }) {
   const options = useMemo(() => trackOptions(classroom), [classroom]);
   const [pick, setPick] = useState({});
-  const [distributionMode, setDistributionMode] = useState('final');
   const [bind, tooltip] = useTooltip();
   // Sector → Mission → Difficulty, each step offering only what has submissions.
   const unique = (list, id) => list.filter((item, index) => list.findIndex(other => id(other) === id(item)) === index);
@@ -149,8 +143,7 @@ export function Insights({ classroom, onSelectStudent }) {
   const stats = trackStats(classroom, key);
   const items = itemAnalysis(classroom, key, stats.rows);
   const reflections = reflectionSummary(stats.rows);
-  const gained = stats.rows.length ? mean(stats.rows.map(row => (row.result.score ?? 0) - (row.result.firstAttempt?.score ?? row.result.score ?? 0))) : null;
-  const hardest = [...items].filter(item => item.total).sort((a, b) => a.firstCorrect / a.total - b.firstCorrect / b.total)[0];
+  const hardest = [...items].filter(item => item.total).sort((a, b) => a.correctCount / a.total - b.correctCount / b.total)[0];
   return <>
     <div className="fs-insights-head">
       <label className="fs-track-picker"><span>Sector</span><select value={sectorId} onChange={event => setPick({ sector: event.target.value })}>{sectorChoices.map(item => <option key={item.column.sectorId} value={item.column.sectorId}>{item.column.sectorName}</option>)}</select></label>
@@ -159,61 +152,42 @@ export function Insights({ classroom, onSelectStudent }) {
     </div>
     <dl className="fd-metrics fs-metrics">
       <div><dt>Submitted</dt><dd>{stats.submitted}<span className="fs-of">/{stats.students}</span></dd><small>{Math.round(stats.submitted / (stats.students || 1) * 100)}% of class · {stats.started - stats.submitted > 0 ? `${stats.started - stats.submitted} in progress` : 'none in progress'}</small></div>
-      <div><dt>Average score</dt><dd>{percentLabel(stats.averageFinal)}</dd><small>First attempt {percentLabel(stats.averageFirst)}</small></div>
+      <div><dt>Average score</dt><dd>{percentLabel(stats.averageFinal)}</dd><small>Final scores</small></div>
       <div><dt>Median · range</dt><dd>{percentLabel(stats.median)}</dd><small>{percentLabel(stats.low)} – {percentLabel(stats.high)}</small></div>
       <div><dt>Typical time</dt><dd>{minutesLabel(stats.minutes)}</dd><small>Median, start to submit</small></div>
     </dl>
-    <div className="fs-grid">
-      <section className="fd-panel"><div className="fd-section-heading"><h2>Score distribution</h2>
-        <div className="fs-segmented" role="group" aria-label="Distribution of"><button type="button" aria-pressed={distributionMode === 'final'} onClick={() => setDistributionMode('final')}>Final</button><button type="button" aria-pressed={distributionMode === 'first'} onClick={() => setDistributionMode('first')}>First attempt</button></div></div>
-        <p className="fd-section-description">Students per score band{distributionMode === 'final' ? ', after retakes' : ', before retakes'}.</p>
-        <Histogram bands={distributionMode === 'final' ? stats.distribution : stats.distributionFirst} bind={bind} caption={`${option.label} score distribution`} />
-      </section>
-      <section className="fd-panel"><div className="fd-section-heading"><h2>Retake impact</h2></div>
-        <p className="fd-section-description">Each incorrect question can be retaken once.</p>
-        <dl className="fs-impact">
-          <div><dt>Questions missed on first attempt</dt><dd>{stats.missedFirst}</dd></div>
-          <div><dt>Retaken</dt><dd>{stats.retaken}<small>{stats.missedFirst ? ` · ${Math.round(stats.retaken / stats.missedFirst * 100)}% of misses` : ''}</small></dd></div>
-          <div><dt>Correct on retake</dt><dd>{stats.retakeCorrect}<small>{stats.retaken ? ` · ${Math.round(stats.retakeCorrect / stats.retaken * 100)}% success` : ''}</small></dd></div>
-          <div><dt>Average points gained</dt><dd>{gained == null ? '—' : `+${gained.toFixed(1)}`}</dd></div>
-          <div><dt>Finished review</dt><dd>{stats.finalized}/{stats.submitted}</dd></div>
-        </dl>
-      </section>
-    </div>
-    <section className="fd-panel fs-section"><div className="fd-section-heading"><div><h2>Question analysis</h2><p className="fd-section-description">{hardest ? `Hardest on first attempt: Q${hardest.number} ${hardest.label}.` : 'How the class answered each question.'}</p></div>
-      <ul className="fs-legend" aria-label="Legend"><li><span className="fs-key fs-key-1" />Correct first time</li><li><span className="fs-key fs-key-2" />Correct on retake</li><li><span className="fs-key fs-key-track" />Still incorrect</li></ul></div>
-      <div className="fd-table-wrap"><table className="fd-table fs-items fs-table fs-centered"><thead><tr><th scope="col">Question</th><th scope="col">Correct (of {stats.submitted})</th><th scope="col" className="fd-numeric">First time</th><th scope="col" className="fd-numeric">After retake</th><th scope="col">Most common wrong answer</th></tr></thead>
+    <section className="fd-panel fs-section"><div className="fd-section-heading"><h2>Final score distribution</h2></div>
+      <p className="fd-section-description">Students per final score band.</p>
+      <Histogram bands={stats.distribution} bind={bind} caption={option.label + ' final score distribution'} />
+    </section>
+    <section className="fd-panel fs-section"><div className="fd-section-heading"><div><h2>Question analysis</h2><p className="fd-section-description">{hardest ? 'Lowest final accuracy: Q' + hardest.number + ' ' + hardest.label + '.' : 'Final outcomes for each question.'}</p></div>
+      <ul className="fs-legend" aria-label="Legend"><li><span className="fs-key fs-key-1" />Correct</li><li><span className="fs-key fs-key-track" />Incorrect</li></ul></div>
+      <div className="fd-table-wrap"><table className="fd-table fs-items fs-table fs-centered"><thead><tr><th scope="col">Question</th><th scope="col">Final correct rate</th><th scope="col" className="fd-numeric">Correct</th><th scope="col" className="fd-numeric">Incorrect</th></tr></thead>
         <tbody>{items.map(item => {
-          const first = item.total ? item.firstCorrect / item.total * 100 : 0;
-          const after = item.total ? (item.firstCorrect + item.gained) / item.total * 100 : 0;
+          const correctRate = item.total ? item.correctCount / item.total * 100 : 0;
           return <tr key={item.id}>
             <th scope="row"><span className="fs-q"><span className="fs-q-number">Q{item.number}</span><span><strong>{item.label}</strong><small title={item.prompt}>{item.prompt}</small></span></span></th>
-            <td><span className="fs-stack">
-              {item.firstCorrect > 0 && <span className="fs-seg fs-seg-1" style={{ width: `${first}%` }} {...bind(`Q${item.number} correct first time: ${item.firstCorrect} of ${item.total}`)} />}
-              {item.gained > 0 && <span className="fs-seg fs-seg-2" style={{ width: `${after - first}%` }} {...bind(`Q${item.number} correct on retake: ${item.gained} of ${item.total}`)} />}
-            </span></td>
-            <td className="fd-numeric">{item.total ? `${Math.round(first)}%` : '—'}</td>
-            <td className="fd-numeric">{item.total ? `${Math.round(after)}%` : '—'}</td>
-            <td>{item.commonWrong ? <span className="fs-wrong">{item.commonWrong.label}<small>{item.commonWrong.count} {item.commonWrong.count === 1 ? 'student' : 'students'}</small></span> : <span className="fd-muted">—</span>}</td>
+            <td>{item.total ? <span className="fs-stack" {...bind('Q' + item.number + ' final correct: ' + item.correctCount + ' of ' + item.total)}>
+              {item.correctCount > 0 && <span className="fs-seg fs-seg-1" style={{ width: correctRate + '%' }} />}
+            </span> : <span className="fd-muted">—</span>}</td>
+            <td className="fd-numeric">{item.total ? item.correctCount + ' / ' + item.total : '—'}</td>
+            <td className="fd-numeric">{item.total ? item.incorrectCount + ' / ' + item.total : '—'}</td>
           </tr>;
         })}</tbody></table></div>
     </section>
     <div className="fs-grid">
       <section className="fd-panel"><div className="fd-section-heading"><h2>What got in the way</h2><span>{reflections.total} check-ins · {reflections.skipped} skipped</span></div>
-        <p className="fd-section-description">Reasons students chose after a retake that was still incorrect.</p>
+        <p className="fd-section-description">Reasons students selected in Beacon check-ins.</p>
         <TallyBars items={reflections.reasons} total={reflections.total - reflections.skipped} bind={bind} empty="No check-in reasons yet." /></section>
       <section className="fd-panel"><div className="fd-section-heading"><h2>Strategies chosen</h2></div>
         <p className="fd-section-description">What students said would help them move forward.</p>
         <TallyBars items={reflections.strategies} total={reflections.total - reflections.skipped} bind={bind} empty="No strategies chosen yet." /></section>
     </div>
     <section className="fd-panel fs-section"><div className="fd-section-heading"><h2>Student results</h2><span>{stats.rows.length} submitted</span></div>
-      <div className="fd-table-wrap"><table className="fd-table fs-table fs-centered"><thead><tr><th scope="col">Student</th><th scope="col" className="fd-numeric">First attempt</th><th scope="col" className="fd-numeric">Final</th><th scope="col" className="fd-numeric">Retakes</th><th scope="col">Review</th><th scope="col">Submitted</th><th><span className="fd-sr-only">Open</span></th></tr></thead>
+      <div className="fd-table-wrap"><table className="fd-table fs-table fs-centered"><thead><tr><th scope="col">Student</th><th scope="col" className="fd-numeric">Final</th><th scope="col">Review</th><th scope="col">Submitted</th><th><span className="fd-sr-only">Open</span></th></tr></thead>
         <tbody>{[...stats.rows].sort((a, b) => a.result.percentage - b.result.percentage).map(({ student, result }) => {
-          const retaken = (result.questions || []).filter(question => question.retried);
           return <tr key={student.id}><td><div className="fd-person"><Avatar name={student.name} /><strong>{student.name}</strong></div></td>
-            <td className="fd-numeric">{percentLabel(firstPercent(result))}</td>
             <td className="fd-numeric"><strong>{percentLabel(result.percentage)}</strong>{result.percentage < LOW_SCORE && <LowFlag />}</td>
-            <td className="fd-numeric">{retaken.length ? `${retaken.filter(question => question.retryCorrect).length}/${retaken.length} correct` : '—'}</td>
             <td><span className={`fd-status ${result.reviewStatus === 'FINAL' ? 'fd-status-connected' : ''}`}>{result.reviewStatus === 'FINAL' ? 'Finished' : result.reviewStatus === 'OPEN' ? 'Reviewing' : '—'}</span></td>
             <td>{dateLabel(result.submittedAt)}</td>
             <td><button className="fd-icon-button" aria-label={`Open ${student.name}'s report`} onClick={() => onSelectStudent(student, option.column)}><ChevronRight size={18} /></button></td></tr>;
@@ -237,9 +211,7 @@ export function StudentReport({ classroom, student, focus }) {
     <Status student={student} />
     <dl className="fs-report-stats">
       <div><dt>Average mission score</dt><dd>{percentLabel(summary.average)}</dd></div>
-      <div><dt>First-attempt average</dt><dd>{percentLabel(summary.firstAverage)}</dd></div>
       <div><dt>Missions completed</dt><dd>{student.missions}</dd></div>
-      <div><dt>Retakes correct</dt><dd>{summary.retakes ? `${summary.retakesCorrect}/${summary.retakes}` : '—'}</dd></div>
       <div><dt>Baseline accuracy</dt><dd>{student.accuracy == null ? '—' : `${student.accuracy}%`}</dd></div>
       <div><dt>Last active</dt><dd>{activityLabel(student.lastActive)}</dd></div>
     </dl>
@@ -257,7 +229,7 @@ export function StudentReport({ classroom, student, focus }) {
         <button className="fs-report-row" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : result.runId)}>
           {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
           <span className="fs-report-title"><strong>{column ? `Mission ${column.number}: ${column.title}` : result.missionId}</strong><small>{column?.sectorName} · {DIFFICULTY[result.difficulty]} · {dateLabel(result.submittedAt)}</small></span>
-          <span className="fs-report-score"><strong>{percentLabel(result.percentage)}</strong><small>1st {percentLabel(firstPercent(result))}</small></span>
+          <span className="fs-report-score"><strong>{percentLabel(result.percentage)}</strong></span>
         </button>
         {expanded && <ol className="fs-question-list">{(result.questions || []).map((question, index) => {
           const meta = bank.find(item => item.id === question.questionId);
@@ -266,7 +238,7 @@ export function StudentReport({ classroom, student, focus }) {
           return <li key={question.questionId}>
             <span className={`fs-mark ${ok ? 'yes' : 'no'}`}>{ok ? <Check size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />}<span className="fd-sr-only">{ok ? 'Correct' : 'Incorrect'}</span></span>
             <span><strong>Q{index + 1} {meta?.skillLabel || ''}</strong>
-              <small>{question.correct ? 'Correct first time' : question.retried ? (question.retryCorrect ? 'Incorrect first time · correct on retake' : 'Incorrect first time · retake also incorrect') : 'Incorrect · not retaken'}</small>
+              <small>{ok ? 'Correct' : 'Incorrect'}</small>
               {checkIn && <small className="fs-checkin">Check-in: {checkIn.skipped ? 'skipped' : `${(checkIn.reasons || []).join('; ')}${checkIn.strategy ? ` → ${checkIn.strategy}` : ''}`}</small>}</span>
           </li>;
         })}</ol>}

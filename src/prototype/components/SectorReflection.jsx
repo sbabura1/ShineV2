@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { IdentityBeacon } from './CharacterBuilderGenerated';
+import AnimatedBeacon from '../../components/beacon/AnimatedBeacon';
 import { readSectorCheckIn, readSectorReflection, saveSectorCheckIn, saveSectorReflection } from '../utils/sectorReflection';
 
 export const MOODS = [['😄', 'Proud'], ['😊', 'Happy'], ['🤩', 'Excited'], ['😐', 'Neutral'], ['😕', 'Confused'],
@@ -35,7 +35,7 @@ export function SectorEntryCheckIn({ userId, sector, identity }) {
   };
   return <section className="sx-panel" aria-labelledby={headingId}>
     <div className="sx-entry-head">
-      <IdentityBeacon identity={identity} className="sx-entry-beacon" />
+      <AnimatedBeacon identity={identity} className="sx-entry-beacon" state="listen" />
       <div><div className="sx-eyebrow">Beacon · Sector check-in</div>
         <h2 id={headingId}>How are you feeling before starting your work in this sector?</h2>
         <p className="sx-muted">Choose one feeling. There is no right or wrong answer.</p></div>
@@ -79,7 +79,7 @@ export function SectorCheckOutReflection({ userId, sector, identity, total }) {
 
   return <section className="sx-panel sx-reflect" aria-labelledby={headingId}>
     <div className="sx-entry-head">
-      <IdentityBeacon identity={identity} className="sx-entry-beacon" />
+      <AnimatedBeacon identity={identity} className="sx-entry-beacon" state="listen" />
       <div><div className="sx-eyebrow">Beacon · Sector check-out · Optional</div>
         {result ? <>
           <h2 id={headingId} tabIndex={-1} ref={focusTarget}>{result === 'skipped' ? 'Reflection skipped' : 'Thank you for sharing your experience!'}</h2>

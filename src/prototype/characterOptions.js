@@ -40,9 +40,9 @@ export const BEACON_FIELDS = [
     ['#75499b', 'Violet'],
     ['#148375', 'Teal'],
   ]],
-  ['coat', 'Coat color', CHARACTER_COLORS],
+  ['coat', 'Shirt color', CHARACTER_COLORS],
   ['bulb', 'Bulb finish', ['Original', 'Soft glow', 'Bright glow']],
-  ['bulbColor', 'Bulb color', CHARACTER_COLORS],
+  ['bulbColor', 'Bulb color', [['#171717', 'Original black'], ...CHARACTER_COLORS]],
   ['sneakers', 'Sneaker color', CHARACTER_COLORS],
 ];
 

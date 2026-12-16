@@ -10,10 +10,14 @@ import { useTheme } from './utils/theme';
 import DelayedBeaconLoading, { BeaconLoading } from '../components/loading/BeaconLoading';
 import useDelayedLoading from '../components/loading/useDelayedLoading';
 import { latestSavedPath, readLastVisited, saveLastVisited } from './utils/lastVisited';
+import { cacheBeaconAppearance } from '../components/beacon/beaconAppearance';
+import { confirmProfileSave, sameBeaconDesign } from '../api/profileSaveQueue';
+import ChallengeBeacon from './components/ChallengeBeacon';
 
 function readRoute() {
   const path = window.location.hash.replace(/^#/, '').split('?')[0] || '/nexus';
   if (path === '/identity') return { screen: 'identity', path };
+  if (path === '/challenge-beacon') return { screen: 'challenge', path };
   if (path === '/assessments/pre') return { screen: 'baseline', path };
   const mission = path.match(/^\/sectors\/([^/]+)\/missions\/([^/]+)\/(beginning|intermediate|advanced)$/);
   if (mission) return { screen: 'mission', sectorId: decodeURIComponent(mission[1]), missionId: decodeURIComponent(mission[2]), difficulty: mission[3], path };
@@ -36,6 +40,7 @@ export default function ScalarisApp({ onLogout, loadingAlreadyVisible = false, i
   const knownSectors = useRef(new Map());
   const [retry, setRetry] = useState(0);
   const [pendingRoute, setPendingRoute] = useState(null);
+  const [beaconPreview, setBeaconPreview] = useState(null);
   const navigationRequest = useRef(0);
   const navigationVisible = useDelayedLoading(Boolean(pendingRoute));
   const { theme, toggleTheme } = useTheme();
@@ -68,6 +73,7 @@ export default function ScalarisApp({ onLogout, loadingAlreadyVisible = false, i
         const [catalogue, progress] = await Promise.all([api('/v1/sectors'), api('/v1/me/progress')]);
         if (active) {
           catalogue.sectors.forEach(sector => knownSectors.current.set(sector.id, sector));
+          cacheBeaconAppearance(me.userId, me.profile);
           setModel({ profile: me.profile, userId: me.userId, sectors: catalogue.sectors, access: catalogue.access, progress });
         }
       } catch (failure) { if (active) setError(failure); }
@@ -123,10 +129,11 @@ export default function ScalarisApp({ onLogout, loadingAlreadyVisible = false, i
     return () => { window.removeEventListener('hashchange', changed); window.removeEventListener('popstate', changed); };
   }, [navigate]);
   const home = () => navigate({ screen: 'nexus', path: '/nexus' });
+  const openChallenge = () => navigate({ screen: 'challenge', path: '/challenge-beacon' });
   const openSector = (sectorId, options) => navigate({ screen: 'sector', sectorId, path: `/sectors/${segment(sectorId)}` }, options);
   const openMission = (missionId, difficulty, options = {}) => navigate({ screen: 'mission', sectorId: route.sectorId, missionId, difficulty, path: `/sectors/${segment(route.sectorId)}/missions/${segment(missionId)}/${difficulty}` }, options);
   const logout = async () => { try { await guard.current?.(); await onLogout(); } catch (failure) { setError(failure); } };
-  if (!model && !error) return <div className="app"><DelayedBeaconLoading variant={route.screen === 'baseline' ? 'assessment' : 'account'} fullPage initiallyVisible={loadingAlreadyVisible} /></div>;
+  if (!model && !error) return <div className="app"><DelayedBeaconLoading identity={initialProfile} variant={route.screen === 'baseline' ? 'assessment' : 'account'} fullPage initiallyVisible={loadingAlreadyVisible} /></div>;
   if (!model) return <div className="app"><main className="page"><section className="card remote-loading" role="alert"><h1>Unable to load your account</h1><p>{error.message}</p><button type="button" className="btn" onClick={() => setRetry(value => value + 1)}>Retry</button><button type="button" className="btn secondary" onClick={onLogout}>Sign out</button></section></main></div>;
   const sector = model.sectors.find(item => item.id === route.sectorId && item.enabled);
   // Keep an open mission mounted when access changes so unsaved edits stay on screen.
@@ -134,13 +141,22 @@ export default function ScalarisApp({ onLogout, loadingAlreadyVisible = false, i
   const validMission = missionSector?.missions?.find(item => item.id === route.missionId);
   const saveProfile = async (profile, expectedVersion) => {
     const result = await api('/v1/me', { method: 'PATCH', body: { profile, expectedVersion } });
-    setModel(current => ({ ...current, profile: result.profile }));
+    let saved = result.profile;
+    if (profile.beaconDesign && (!saved?.beaconDesign || !sameBeaconDesign(saved.beaconDesign, profile.beaconDesign))) {
+      saved = (await api('/v1/me')).profile;
+    }
+    confirmProfileSave(saved, profile, expectedVersion);
+    cacheBeaconAppearance(model.userId, saved);
+    setModel(current => ({ ...current, profile: saved }));
+    setError(null);
+    return saved;
   };
   let screen;
-  if (route.screen === 'identity') screen = <Identity profile={model.profile} onSave={saveProfile} onContinue={home} baseline={model.progress.baseline} onClassChange={refreshAccess} />;
-  else if (route.screen === 'baseline') screen = <LearningRun key={`baseline:${launch.nonce}`} kind="ASSESSMENT" startPath="/v1/assessments/baseline/runs"
+  if (route.screen === 'identity') screen = <Identity profile={model.profile} onSave={saveProfile} onContinue={home} baseline={model.progress.baseline} onClassChange={refreshAccess} onGuard={setGuard} onBeaconPreview={setBeaconPreview} />;
+  else if (route.screen === 'challenge') screen = <ChallengeBeacon identity={model.profile} onBack={home} onGuard={setGuard} />;
+  else if (route.screen === 'baseline') screen = <LearningRun key={`baseline:${launch.nonce}`} kind="ASSESSMENT" identity={model.profile} startPath="/v1/assessments/baseline/runs"
     existingRunId={model.progress.baseline.submittedAt ? model.progress.baseline.activeRunId : undefined} onBack={home} onProgress={refreshProgress} onGuard={setGuard} />;
-  else if (route.screen === 'sector' && sector) screen = <SectorHub key={sector.id} sector={sector} sectors={model.sectors} progress={model.progress} identity={model.profile} userId={model.userId} explorationFocus={'focusSkill' in launch ? launch : null} onBack={home} onMission={openMission} />;
+  else if (route.screen === 'sector' && sector) screen = <SectorHub key={sector.id} sector={sector} sectors={model.sectors} progress={model.progress} identity={model.profile} userId={model.userId} explorationFocus={'focusSkill' in launch ? launch : null} onBack={home} onMission={openMission} onChallenge={openChallenge} />;
   else if (route.screen === 'mission' && validMission) {
     const next = missionSector.missions.find(mission => !model.progress.missions.find(item => item.missionId === mission.id && item.sectorId === missionSector.id)?.completed && mission.id !== route.missionId);
     screen = <LearningRun key={`${route.path}:${launch.nonce}`} kind="MISSION" displayTitle={validMission.title} identity={model.profile}
@@ -156,7 +172,7 @@ export default function ScalarisApp({ onLogout, loadingAlreadyVisible = false, i
     const path = `/sectors/${segment(visited.sectorId)}` + (visited.screen === 'mission' ? `/missions/${segment(visited.missionId)}/${visited.difficulty}` : '');
     const track = model.progress.difficultyStates.find(item => item.sectorId === visited.sectorId && item.missionId === visited.missionId && item.difficulty === visited.difficulty);
     navigate({ ...visited, path }, track?.activeRunId ? { existingRunId: track.activeRunId } : {});
-  }} onSector={openSector} onPreAssessment={() => navigate({ screen: 'baseline', path: '/assessments/pre' })} />;
+  }} onSector={openSector} onChallenge={openChallenge} onPreAssessment={() => navigate({ screen: 'baseline', path: '/assessments/pre' })} />;
   const pendingSector = model.sectors.find(item => item.id === pendingRoute?.sectorId);
   const pendingVariant = pendingRoute?.screen === 'baseline' || route.screen === 'baseline' ? 'assessment'
     : pendingRoute?.screen === 'sector' ? 'sector' : pendingRoute?.screen === 'mission' ? 'mission' : pendingRoute?.screen === 'nexus' ? 'nexus' : 'account';
@@ -166,6 +182,6 @@ export default function ScalarisApp({ onLogout, loadingAlreadyVisible = false, i
     {error && <div className="callout remote-error" role="alert">{error.message}</div>}
     {accessError && <div className="callout remote-error" role="alert">Unable to refresh your class access. {accessError.message} <button type="button" className="btn secondary" onClick={() => refreshAccess().catch(() => {})}>Retry access check</button></div>}
     <RouteErrorBoundary key={route.path} onRecover={home}><div id="main-content" className="route-content" tabIndex="-1">{screen}</div></RouteErrorBoundary>
-    </div>{navigationVisible && <BeaconLoading variant={pendingVariant} name={pendingName} fullPage overlay />}
+    </div>{navigationVisible && <BeaconLoading identity={route.screen === 'identity' && beaconPreview ? { ...model.profile, beaconDesign: beaconPreview } : model.profile} variant={pendingVariant} name={pendingName} fullPage overlay />}
   </div>;
 }

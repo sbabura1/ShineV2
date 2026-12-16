@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { IdentityBeacon } from '../../prototype/components/CharacterBuilderGenerated';
+import AnimatedBeacon from '../beacon/AnimatedBeacon';
 
 // One reason per check-in. Each choice leads to its own next step.
 // The server only accepts its fixed reason and strategy lists (backend submissions.py CHECK_IN_REASONS /
@@ -39,6 +39,8 @@ export default function BeaconCheckIn({ identity, sectorName, question, question
   const [saving, setSaving] = useState(false);
   const [practiceAnswer, setPracticeAnswer] = useState(null);
   const [practiceResult, setPracticeResult] = useState('');
+  const [practiceCorrect, setPracticeCorrect] = useState(null);
+  const [practiceCheck, setPracticeCheck] = useState(0);
   const heading = useRef(null);
   const skill = text(question?.skillLabel);
   const hint = text(question?.support?.hint);
@@ -67,9 +69,11 @@ export default function BeaconCheckIn({ identity, sectorName, question, question
     else setStage(selected.next);
   };
   const skip = async () => { if (await save({ skipped: true })) onClose('Check-in skipped. You can continue your review.'); };
-  const restart = () => { setChoice(null); setPracticeAnswer(null); setPracticeResult(''); setError(''); setStage('reflect'); };
+  const restart = () => { setChoice(null); setPracticeAnswer(null); setPracticeResult(''); setPracticeCorrect(null); setError(''); setStage('reflect'); };
   const checkPractice = () => {
     if (!practiceAnswer) { setPracticeResult('Choose an answer when you’re ready.'); return; }
+    setPracticeCorrect(practiceAnswer === practice.answer);
+    setPracticeCheck(current => current + 1);
     setPracticeResult(practiceAnswer === practice.answer
       ? `That’s right!${practice.explanation ? ` ${practice.explanation}` : ''}`
       : 'Not quite. Look at the concept again and try another answer.');
@@ -87,7 +91,7 @@ export default function BeaconCheckIn({ identity, sectorName, question, question
           <div className="ci-tag">BEACON CHECK-IN</div>
           <h1 tabIndex={-1} ref={heading}>Let’s figure this out together.</h1>
           <p>Your second choice wasn’t quite right. Taking a moment to reflect can help you find a new way forward.</p>
-          <div className="ci-beacon"><IdentityBeacon identity={identity} className="ci-avatar" />
+          <div className="ci-beacon"><AnimatedBeacon identity={identity} className="ci-avatar" state="encourage" />
             <div><strong>Beacon</strong><p>What do you think got in the way? There’s no wrong answer.</p></div></div>
           <fieldset><legend>Choose one</legend>{CHOICES.map((item, index) => <label className="ci-option" key={item.label}>
             <input type="radio" name="ci-reason" checked={choice === index} onChange={() => { setChoice(index); setError(''); }} />{item.label}</label>)}</fieldset>
@@ -118,12 +122,16 @@ export default function BeaconCheckIn({ identity, sectorName, question, question
           <div className="ci-tag">BEACON WORKSHOP · OPTIONAL</div>
           <h1 tabIndex={-1} ref={heading}>Let’s practice together.</h1>
           <p>Try a similar question to explore the idea. This practice does not change your mission score.</p>
+          <div className="ci-beacon"><AnimatedBeacon identity={identity} className="ci-avatar"
+            state={practiceCorrect === true ? 'celebrate' : 'encourage'} celebrationKey={`practice:${practiceCheck}`} restingState="encourage" />
+            <div><strong>Beacon</strong><p>{practiceCorrect === true ? 'Well done! You used this skill to solve the practice question.'
+              : 'You can do it! Use what you learned and try the practice question.'}</p></div></div>
           <div className="ci-panel">
             <h2>Practice: {skillName}</h2>
             {practice ? <>
               <p>{practice.prompt}</p>
               <fieldset><legend>Choose an answer</legend>{practice.options.map(option => <label className="ci-option" key={option.id}>
-                <input type="radio" name="ci-practice" checked={practiceAnswer === option.id} onChange={() => { setPracticeAnswer(option.id); setPracticeResult(''); }} />{option.text}</label>)}</fieldset>
+                <input type="radio" name="ci-practice" checked={practiceAnswer === option.id} onChange={() => { setPracticeAnswer(option.id); setPracticeResult(''); setPracticeCorrect(null); }} />{option.text}</label>)}</fieldset>
               {practiceResult && <div className="ci-feedback" role="status">{practiceResult}</div>}
             </> : <>
               <p className="ci-small" role="status">Practice questions for {skillName} are not connected yet. When they are, you’ll answer one here and check your answer.</p>

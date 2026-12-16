@@ -1,5 +1,5 @@
 const destinationKey = 'scalaris:sign-in-destination';
-const studentPath = /^\/(?:nexus|identity|assessments\/pre|sectors\/[a-zA-Z0-9_-]+(?:\/missions\/[a-zA-Z0-9_-]+\/(?:beginning|intermediate|advanced))?)$/;
+const studentPath = /^\/(?:nexus|identity|challenge-beacon|assessments\/pre|sectors\/[a-zA-Z0-9_-]+(?:\/missions\/[a-zA-Z0-9_-]+\/(?:beginning|intermediate|advanced))?)$/;
 const facultyPath = /^\/faculty(?:\/[a-zA-Z0-9_/-]+)?$/;
 const publicPaths = ['/', '/welcome', '/login'];
 let pendingDestination = null;
