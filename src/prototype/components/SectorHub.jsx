@@ -52,7 +52,8 @@ function Resource({ entry }) {
 const normalise = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 // focus: a Beacon check-in asked to revisit a skill; open its row and bring Exploration into view.
-function Exploration({ sector, focus }) {
+// focus.review is the open mission review the student came from; returning reopens that exact run.
+function Exploration({ sector, focus, onMission }) {
   const exploration = sector.exploration || {};
   const skills = (sector.sourceSkillGroups || []).flatMap(group => group.items);
   const tips = exploration.tips?.length ? exploration.tips : DEFAULT_TIPS;
@@ -73,8 +74,10 @@ function Exploration({ sector, focus }) {
     <div className="sx-eyebrow">Learn &amp; practice</div>
     <h2 id="sx-explore" tabIndex={-1}>Exploration</h2>
     <p className="sx-muted">Explore the skills you will use in {sector.name}.</p>
-    {focus && <p className="sx-beacon-pointer" role="status"><strong>Beacon:</strong> {focusSkill ? <>Revisit <b>{focusSkill}</b>.</> : 'Revisit the material for your last question.'} When
-      you’re ready, return to your mission review with View submission in the Missions list.</p>}
+    {focus && <div className="sx-beacon-pointer" role="status"><p><strong>Beacon:</strong> {focusSkill ? <>Revisit <b>{focusSkill}</b>.</> : 'Revisit the material for your last question.'} When
+      you’re ready, go back to your mission review. Your other retakes are still open until you choose Finish review.</p>
+      {focus.review && <button type="button" className="sx-btn primary"
+        onClick={() => onMission(focus.review.missionId, focus.review.difficulty, { existingRunId: focus.review.runId })}>Return to mission review</button>}</div>}
     {skills.map(skill => <details className="sx-row-card" key={skill} data-skill={skill}>
       <summary>{capitalise(skill)}</summary>
       <p className="sx-muted">Learning materials will appear here when connected to the sector resource catalog.</p>
@@ -88,8 +91,9 @@ function Exploration({ sector, focus }) {
   </section>;
 }
 
-function Missions({ sector, progress, done, onMission }) {
-  const [levels, setLevels] = useState({});
+// review: show the difficulty of the mission review being revisited, so View submission opens that run.
+function Missions({ sector, progress, done, review, onMission }) {
+  const [levels, setLevels] = useState(() => review ? { [review.missionId]: review.difficulty } : {});
   const total = sector.missions.length;
   return <section className="sx-panel" aria-labelledby="sx-missions">
     <div className="sx-eyebrow">Apply your skills</div>
@@ -167,8 +171,8 @@ export default function SectorHub({ sector, sectors = [], progress, identity, us
 
     {complete && checkOut}
     <div className="sx-split sx-work">
-      <Exploration sector={sector} focus={explorationFocus} />
-      <Missions sector={sector} progress={progress} done={done} onMission={onMission} />
+      <Exploration sector={sector} focus={explorationFocus} onMission={onMission} />
+      <Missions sector={sector} progress={progress} done={done} review={explorationFocus?.review} onMission={onMission} />
     </div>
     {!complete && checkOut}
   </div></main>;

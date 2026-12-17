@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowRight, ArrowUpRight, BarChart3, BookOpen, Check, Ch
 import { attentionList, classScoreMetrics, missionColumns, percentLabel, sectorClassStats, sectorGroups, studentSummary, LOW_SCORE } from './scoreStats';
 import { classMetrics, getStudentStatus, sectors, activityLabel, discussionTime } from './facultyData';
 
-export const tabs = [{ id: 'overview', label: 'Overview', icon: LayoutGrid }, { id: 'gradebook', label: 'Gradebook', icon: Table2 }, { id: 'insights', label: 'Insights', icon: BarChart3 }, { id: 'roster', label: 'Roster', icon: Users }, { id: 'discussions', label: 'Discussions', icon: MessageSquare }, { id: 'settings', label: 'Settings', icon: Settings2 }];
+export const tabs = [{ id: 'overview', label: 'Overview', icon: LayoutGrid }, { id: 'gradebook', label: 'Student Progress', icon: Table2 }, { id: 'insights', label: 'Insights', icon: BarChart3 }, { id: 'roster', label: 'Roster', icon: Users }, { id: 'discussions', label: 'Discussions', icon: MessageSquare }, { id: 'settings', label: 'Settings', icon: Settings2 }];
 export const navigate = (id, tab = 'overview') => { window.location.hash = id ? `/faculty/${id}/${tab}` : '/faculty'; };
 const sectorName = id => sectors.find(item => item.id === id)?.name || (id ? id[0].toUpperCase() + id.slice(1) : 'Not started');
 export function Avatar({ name }) {
@@ -56,7 +56,7 @@ function AttentionPanel({ classroom, onSelectStudent }) {
   return <section className="fd-panel fd-attention" aria-labelledby="fd-attention-title"><div className="fd-section-heading"><h2 id="fd-attention-title"><AlertTriangle size={17} aria-hidden="true" /> May need support</h2><span>{list.length} {list.length === 1 ? 'student' : 'students'}</span></div>
     <p className="fd-section-description">Scores below {LOW_SCORE}%, no recent activity, or a check-in that says a concept is still confusing.</p>
     <ul className="fd-attention-list">{list.slice(0, 6).map(({ student, reasons }) => <li key={student.id}><button onClick={() => onSelectStudent(student)}><span className="fd-person"><Avatar name={student.name} /><span><strong>{student.name}</strong><small>{reasons.join(' · ')}</small></span></span><ChevronRight size={17} /></button></li>)}</ul>
-    {list.length > 6 && <p className="fd-panel-footnote">{list.length - 6} more in the Gradebook.</p>}
+    {list.length > 6 && <p className="fd-panel-footnote">{list.length - 6} more in Student Progress.</p>}
   </section>;
 }
 
@@ -64,7 +64,7 @@ function SectorScores({ classroom, onOpenSector }) {
   const groups = sectorGroups(missionColumns(classroom));
   if (!groups.length) return null;
   return <section className="fd-panel fd-sector-scores" aria-labelledby="fd-sector-scores-title"><div className="fd-section-heading"><h2 id="fd-sector-scores-title">Scores by sector</h2><span>{groups.length} {groups.length === 1 ? 'sector' : 'sectors'}</span></div>
-    <p className="fd-section-description">Class average and progress in each sector. Open one to see its missions in the Gradebook.</p>
+    <p className="fd-section-description">Class average and progress in each sector. Open one to see its missions in Student Progress.</p>
     <div className="fd-table-wrap"><table className="fd-table fs-table fs-centered"><thead><tr><th scope="col">Sector</th><th scope="col" className="fd-numeric">Class average</th><th scope="col">Missions submitted</th><th scope="col" className="fd-numeric">Students started</th><th scope="col" className="fd-numeric">Below {LOW_SCORE}%</th><th><span className="fd-sr-only">Open</span></th></tr></thead>
       <tbody>{groups.map(group => {
         const stats = sectorClassStats(classroom, group);
@@ -73,7 +73,7 @@ function SectorScores({ classroom, onOpenSector }) {
           <td><span className="fd-sector-progress"><progress max={stats.possible || 1} value={stats.submitted} aria-label={`${group.sectorName} missions submitted`} /><span>{stats.submitted}/{stats.possible}</span></span></td>
           <td className="fd-numeric">{stats.started}/{stats.students}</td>
           <td className="fd-numeric">{stats.below ? <span className="fd-status fd-status-warning">{stats.below}</span> : 0}</td>
-          <td><button className="fd-icon-button" aria-label={`Open ${group.sectorName} in the gradebook`} onClick={() => onOpenSector(group.sectorId)}><ChevronRight size={18} /></button></td></tr>;
+          <td><button className="fd-icon-button" aria-label={`Open ${group.sectorName} in Student Progress`} onClick={() => onOpenSector(group.sectorId)}><ChevronRight size={18} /></button></td></tr>;
       })}</tbody></table></div>
   </section>;
 }

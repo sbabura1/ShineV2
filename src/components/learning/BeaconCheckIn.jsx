@@ -31,7 +31,7 @@ function practiceFor(question) {
   return { prompt: text(practice.prompt), options, answer: practice.answer, explanation: text(practice.explanation) };
 }
 
-// Shown after a retry that is still incorrect. The question's score does not change; the check-in is saved.
+// Shown after a retry that is still incorrect. The check-in is required (no skip); the question's score does not change.
 export default function BeaconCheckIn({ identity, sectorName, question, questionNumber, total, onSave, onExploration, onClose }) {
   const [stage, setStage] = useState('reflect');
   const [choice, setChoice] = useState(null);
@@ -63,12 +63,11 @@ export default function BeaconCheckIn({ identity, sectorName, question, question
   };
   const next = async () => {
     const selected = CHOICES[choice];
-    if (!selected) { setError('Choose one option, or skip this check-in.'); return; }
+    if (!selected) { setError('Choose one option to continue.'); return; }
     if (!await save({ skipped: false, reasons: [selected.reason], strategy: selected.strategy, note: '' })) return;
     if (selected.next === 'done') onClose('Thanks for reflecting. Use that insight as you continue.');
     else setStage(selected.next);
   };
-  const skip = async () => { if (await save({ skipped: true })) onClose('Check-in skipped. You can continue your review.'); };
   const restart = () => { setChoice(null); setPracticeAnswer(null); setPracticeResult(''); setPracticeCorrect(null); setError(''); setStage('reflect'); };
   const checkPractice = () => {
     if (!practiceAnswer) { setPracticeResult('Choose an answer when you’re ready.'); return; }
@@ -98,7 +97,6 @@ export default function BeaconCheckIn({ identity, sectorName, question, question
           {error && <p className="ci-error" role="alert">{error}</p>}
           <div className="ci-actions">
             <button type="button" className="ci-btn" disabled={choice === null || saving} aria-busy={saving} onClick={next}>{saving ? 'Saving…' : 'Continue'}</button>
-            <button type="button" className="ci-btn secondary" disabled={saving} onClick={skip}>Skip check-in</button>
           </div>
         </section>}
 
@@ -110,7 +108,7 @@ export default function BeaconCheckIn({ identity, sectorName, question, question
             <span className="ci-pill">{sectorName.toUpperCase()} EXPLORATION</span>
             <h2>{skill ? `Review: ${skill}` : 'Review this question’s skill'}</h2>
             {hint ? <p><strong>Beacon’s tip:</strong> {hint}</p> : <p>Look at how this skill is used in the sector’s examples before trying a similar question again.</p>}
-            <p className="ci-small">Opening Exploration leaves this review. To come back, choose View submission on this mission in the {sectorName} Missions list.</p>
+            <p className="ci-small">Your review stays open while you explore. Choose Return to mission review in {sectorName} Exploration to come back and retake your other questions.</p>
           </div>
           <div className="ci-actions">
             <button type="button" className="ci-btn" onClick={() => onExploration(skill)}>Open {skillName} in Exploration</button>
