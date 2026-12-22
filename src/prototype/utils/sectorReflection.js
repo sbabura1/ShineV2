@@ -39,6 +39,11 @@ async function moveLegacy(kind, userId, sectorId, upload) {
 export async function loadSectorReflections(userId, sectorId) {
   const saved = await api(path(sectorId));
   let { checkIn, checkOut } = saved;
+  if (saved.resetAt) {
+    forgetLegacy('check-in', userId, sectorId);
+    forgetLegacy('reflection', userId, sectorId);
+    return { checkIn, checkOut };
+  }
   if (checkIn) forgetLegacy('check-in', userId, sectorId);
   else checkIn = await moveLegacy('check-in', userId, sectorId, local => saveSectorCheckIn(sectorId, local.mood));
   if (checkOut) forgetLegacy('reflection', userId, sectorId);

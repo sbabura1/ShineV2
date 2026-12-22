@@ -7,6 +7,7 @@ import { classroomWrite } from '../../api/classrooms';
 import { ClassesHome, Overview, Roster, Discussions, ClassSettings, tabs, navigate, Avatar, Empty } from './FacultyViews';
 import { Modal, ClassForm, StudentForm } from './FacultyDialogs';
 import { Gradebook, Insights, StudentReport } from './FacultyScores';
+import SubmissionReset from './SubmissionReset';
 import './faculty.css';
 
 const readRoute = () => {
@@ -41,6 +42,7 @@ export default function FacultyDashboard({ profile = {}, onLogout }) {
     setRefreshedAt(new Date());
   }, [route.classId, loadClass]);
   useEffect(() => {
+    if (busy) return;
     let active = true;
     const fetchCurrent = async () => {
       try { await refresh(); if (active) setError(''); }
@@ -118,14 +120,14 @@ export default function FacultyDashboard({ profile = {}, onLogout }) {
       {error && <div className="faculty-error" role="alert">{error} <button className="fd-text-button" onClick={() => refresh().then(() => setError('')).catch(failure => setError(failure.message))}>Retry</button></div>}
       {loading && (!classroom || !classroom.loaded) ? <><h1>{route.classId ? 'Your class' : 'Your classes'}</h1><p role="status">Loading your workspace…</p></> : route.classId && !classroom ? <><h1>Class unavailable</h1><Empty title="Unable to open this class">Return to your classes or retry the request.</Empty><button className="fd-button" onClick={() => navigate()}>Back to classes</button></> : classroom ? <>
         <button className="fd-text-button fd-back" onClick={() => navigate()}><ArrowLeft size={16} />All classes</button>
-        <div className="fd-page-heading fd-class-heading"><div><div className="fd-course-meta">{classroom.course}<span>·</span>{classroom.term}<span>·</span>{classroom.section}</div><h1>{classroom.name}</h1><p>A shared journey. Individual growth.</p></div></div>
+        <div className="fd-page-heading fd-class-heading"><div><div className="fd-course-meta">{classroom.course}<span>·</span>{classroom.term}<span>·</span>{classroom.section}</div><h1>{classroom.name}</h1><p>A shared journey. Individual growth.</p></div><button type="button" className="fd-button fd-secondary" onClick={() => setModal({ type: 'reset' })}>Reset submissions</button></div>
         <section className="fd-invite-banner" aria-label="Invite students"><div><Users size={20} /><span><strong>Bring your class together</strong><small>Students can join using your class code in My Identity.</small></span></div><button className="fd-code-button" onClick={() => copy(classroom.code, 'Class code copied.')} aria-label={'Copy class code ' + classroom.code}><span>{classroom.code}</span><Copy size={16} /><span className="fd-code-copy">Copy code</span></button></section>
         <nav className="fd-tabs" aria-label="Class navigation">{tabs.map(({ id, label, icon: Icon }) => <a key={id} href={'#/faculty/' + classroom.id + '/' + id} aria-current={route.tab === id ? 'page' : undefined}><Icon size={17} />{label}{id === 'discussions' && classMetrics(classroom).needsReview > 0 && <span>{classMetrics(classroom).needsReview}</span>}</a>)}</nav>
         <div key={classroom.id + '/' + route.tab} className="fd-class-content">
           {route.tab === 'overview' && <Overview classroom={classroom} onSelectStudent={openStudent} onOpenSector={openSector} />}
           {route.tab === 'gradebook' && <Gradebook classroom={classroom} sector={route.sector} onSelectStudent={openStudent} onFocusSector={openSector} />}
           {route.tab === 'insights' && <Insights classroom={classroom} onSelectStudent={openStudent} />}
-          {route.tab === 'roster' && <Roster classroom={classroom} onInvite={() => setModal({ type: 'invite' })} onEdit={student => setModal({ type: 'edit', student })} onRemove={student => setModal({ type: 'remove', student })} onCopy={student => copy(invitation(student), 'Invitation copied. Ready to share.')} />}
+          {route.tab === 'roster' && <Roster classroom={classroom} onInvite={() => setModal({ type: 'invite' })} onReset={student => setModal({ type: 'reset', student })} onEdit={student => setModal({ type: 'edit', student })} onRemove={student => setModal({ type: 'remove', student })} onCopy={student => copy(invitation(student), 'Invitation copied. Ready to share.')} />}
           {route.tab === 'discussions' && <Discussions classroom={classroom} onReply={reply} onReview={review} busy={busy} />}
           {route.tab === 'settings' && <ClassSettings classroom={classroom} onUpdate={updateClass} notify={notify} />}
         </div>
@@ -134,6 +136,11 @@ export default function FacultyDashboard({ profile = {}, onLogout }) {
     </main>
     {notice && <div className="fd-toast" role="status"><Check size={18} /><span>{notice}</span><button className="fd-icon-button" onClick={() => setNotice('')} aria-label="Dismiss notification"><X size={16} /></button></div>}
     {modal?.type === 'create' && <ClassForm onClose={() => setModal(null)} onCreate={createClass} />}
+    {classroom && modal?.type === 'reset' && <SubmissionReset classroom={classroom} student={modal.student} initialSector={route.sector} onClose={() => setModal(null)} onWorking={setBusy} onComplete={async job => {
+      setModal(null);
+      notify(`Submissions reset for ${job.processed - job.skipped.length} students.${job.skipped.length ? ` ${job.skipped.length} skipped because membership or access changed.` : ''}`);
+      try { await loadClass(classroom.id); } catch (failure) { setError(`Reset finished. ${failure.message}`); }
+    }} />}
     {classroom && ['invite', 'edit'].includes(modal?.type) && <StudentForm student={modal.student} onClose={() => setModal(null)} onSave={saveStudent} />}
     {classroom && modal?.type === 'remove' && <Modal title={'Remove ' + modal.student.name + '?'} description={'Disconnect this student from ' + classroom.name + '. Their learning records will be preserved.'} onClose={() => setModal(null)}><div className="fd-dialog-actions"><button className="fd-button fd-secondary" disabled={busy} onClick={() => setModal(null)}>Keep student</button><button className="fd-button fd-danger-button" disabled={busy} onClick={() => removeStudent().catch(() => {})}>{busy ? 'Removing…' : 'Remove student'}</button></div></Modal>}
     {modal?.type === 'copy' && <Modal title="Copy and share" description="Select the text below to copy it manually." onClose={() => setModal(null)}><textarea className="fd-copy-fallback" aria-label="Text to copy" rows={5} readOnly value={modal.text} onFocus={event => event.target.select()} autoFocus /></Modal>}

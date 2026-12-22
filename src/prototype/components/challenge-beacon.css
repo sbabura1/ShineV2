@@ -19,6 +19,8 @@
 .challenge-panel { min-width: 0; padding: 26px; color: var(--text); background: var(--surface); border: 1px solid var(--card-border); border-radius: var(--radius-panel); }
 .challenge-page label { display: block; margin: 18px 0 8px; color: var(--text); font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: normal; }
 .challenge-page select { width: 100%; min-height: 48px; padding: 10px 12px; background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-control); font: 16px var(--font-ui); }
+.challenge-page input[type="search"] { width: 100%; min-height: 48px; padding: 10px 12px; background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-control); font: 16px var(--font-ui); }
+.challenge-history tbody th { overflow-wrap: anywhere; }
 .challenge-page :is(button, select, input, [tabindex="0"]):focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 .challenge-page ::selection { color: var(--on-primary); background: var(--primary); }
 .challenge-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 26px 0; padding: 18px 0; border-block: 1px solid var(--card-border); }

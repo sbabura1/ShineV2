@@ -4,6 +4,7 @@ import { requestKey } from '../../api/client';
 import AnimatedBeacon from '../../components/beacon/AnimatedBeacon';
 import { BeaconForfeitStatus, useBeaconChallenge } from '../../components/beacon/ChallengeContext';
 import { FORFEIT_LABELS } from '../../components/beacon/challengeState';
+import { challengeSectors, filterChallengeSkills } from '../../components/beacon/challengeSkills';
 import './challenge-beacon.css';
 
 const stakes = [
@@ -25,6 +26,10 @@ export default function ChallengeBeacon({ identity, onBack, onGuard }) {
   const { state: saved, loading, error: serviceError, refresh, serverNow, loadChallenge, startChallenge, answerChallenge, completeChallenge } = useBeaconChallenge();
   const skills = saved.catalog?.skills || [];
   const [skillId, setSkillId] = useState('');
+  const [skillQuery, setSkillQuery] = useState('');
+  const [skillSector, setSkillSector] = useState('');
+  const visibleSkills = filterChallengeSkills(skills, skillQuery, skillSector);
+  const sectorOptions = challengeSectors(skills);
   const [limit, setLimit] = useState(300);
   const [stakeId, setStakeId] = useState('shoes');
   const [phase, setPhase] = useState('setup');
@@ -60,7 +65,10 @@ export default function ChallengeBeacon({ identity, onBack, onGuard }) {
     }
     return next;
   }, [serverNow]);
-  useEffect(() => { if (!skillId && skills.length) setSkillId(skills[0].id); }, [skillId, skills]);
+  useEffect(() => {
+    if (phase === 'setup' && !busy && (!saved.activeRunId || finished.current === saved.activeRunId) &&
+      !visibleSkills.some(item => item.id === skillId)) setSkillId(visibleSkills[0]?.id || '');
+  }, [skillId, visibleSkills, phase, busy, saved.activeRunId]);
 
   const finish = useCallback(reason => {
     if (finishing.current) return finishing.current;
@@ -202,7 +210,7 @@ export default function ChallengeBeacon({ identity, onBack, onGuard }) {
     <button type="button" className="challenge-back" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" /> Back to the Nexus</button>
     <header className="challenge-header"><div><h1>Challenge Beacon</h1><p>Take on ten questions and try to beat your Beacon.</p></div>
       <div className="challenge-total"><Zap size={20} aria-hidden="true" /><div><strong>{saved.totalXp}</strong><span>Total XP</span></div></div></header>
-    <div className="challenge-prototype"><span>Temporary questions</span><p>Three sample skill banks. Challenge rewards count toward your saved XP.</p></div>
+    {saved.catalog?.temporary && <div className="challenge-prototype"><span>Temporary questions</span><p>The service is using the earlier sample banks. The updated question bank will appear after backend deployment.</p></div>}
     <p className="challenge-muted">{saved.missionXp} mission XP · {saved.challengeXp} challenge XP. Your best verified result per mission difficulty counts; improving it adds only the difference.</p>
     {serviceError && <p className="challenge-error" role="alert">Unable to refresh your XP. {serviceError.message} <button type="button" className="challenge-action" onClick={() => refresh().catch(() => {})}>Retry</button></p>}
     {error && <p className="challenge-error" role="alert">{error}</p>}
@@ -210,8 +218,14 @@ export default function ChallengeBeacon({ identity, onBack, onGuard }) {
     {phase === 'setup' && <>
       <div className="challenge-layout">
         <section className="challenge-panel"><h2 ref={headingRef} tabIndex={-1}>Choose your challenge</h2>
+          <p className="challenge-muted">{skills.length} skills · {skills.reduce((sum, item) => sum + (item.questionCount || 0), 0)} questions. Each round covers ten questions in one skill.</p>
+          <label htmlFor="challenge-skill-search">Find a skill</label>
+          <input id="challenge-skill-search" type="search" value={skillQuery} disabled={Boolean(busy)} onChange={event => setSkillQuery(event.target.value)} placeholder="Search by skill, ID, or sector" />
+          <label htmlFor="challenge-sector">Sector</label>
+          <select id="challenge-sector" value={skillSector} disabled={Boolean(busy)} onChange={event => setSkillSector(event.target.value)}><option value="">All sectors</option>{sectorOptions.map(name => <option key={name} value={name}>{name}</option>)}</select>
           <label htmlFor="challenge-skill">Quantitative reasoning skill</label>
-          <select id="challenge-skill" value={skillId} disabled={Boolean(busy)} onChange={event => setSkillId(event.target.value)}>{skills.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+          <select id="challenge-skill" value={skillId} disabled={Boolean(busy) || !visibleSkills.length} onChange={event => setSkillId(event.target.value)}>{!visibleSkills.length && <option value="">No matching skills</option>}{visibleSkills.map(item => <option key={item.id} value={item.id}>{item.id}: {item.name}</option>)}</select>
+          <p className="challenge-muted" aria-live="polite">{visibleSkills.length} of {skills.length} skills{skill && visibleSkills.length ? ` · ${skill.name}${skill.sectors?.length ? ` · ${skill.sectors.join(', ')}` : ''}` : ''}</p>
           <label htmlFor="challenge-time">Challenge time</label>
           <select id="challenge-time" value={limit} disabled={Boolean(busy)} onChange={event => setLimit(Number(event.target.value))}>
             <option value={300}>Standard · 5 minutes</option><option value={600}>Extended · 10 minutes</option><option value={0}>Untimed · same XP rewards</option>
@@ -234,7 +248,7 @@ export default function ChallengeBeacon({ identity, onBack, onGuard }) {
       </div>
       <section className="challenge-panel challenge-history"><h2>Your challenge history</h2><p className="challenge-muted">Your saved personal bests and rounds played.</p>
         <div className="challenge-table-scroll"><table><thead><tr><th scope="col">Skill</th><th scope="col">Best score</th><th scope="col">Rounds played</th></tr></thead>
-          <tbody>{skills.map(item => { const stats = saved.skillStats[item.id] || {}; return <tr key={item.id}><th scope="row">{item.name}</th><td>{stats.bestCorrect == null ? 'Not yet played' : stats.bestCorrect * 10 + '%'}</td><td>{stats.rounds || 0}</td></tr>; })}</tbody>
+          <tbody>{visibleSkills.map(item => { const stats = saved.skillStats[item.id] || {}; return <tr key={item.id}><th scope="row">{item.name}</th><td>{stats.bestCorrect == null ? 'Not yet played' : stats.bestCorrect * 10 + '%'}</td><td>{stats.rounds || 0}</td></tr>; })}</tbody>
         </table></div>
       </section>
     </>}
