@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import AnimatedBeacon from '../../components/beacon/AnimatedBeacon';
 import { loadSectorReflections, saveSectorCheckIn, saveSectorReflection } from '../utils/sectorReflection';
+import { moodReflection } from '../utils/moodReflection';
 
 export const MOODS = [['😄', 'Proud'], ['😊', 'Happy'], ['🤩', 'Excited'], ['😐', 'Neutral'], ['😕', 'Confused'],
   ['😟', 'Frustrated'], ['😰', 'Worried'], ['😴', 'Bored'], ['—', 'Prefer not to say']];
@@ -80,12 +81,27 @@ export function SectorCheckOutReflection(props) {
     <p className="sx-muted">Check your connection, then try again.</p>
     <div className="sx-entry-actions"><button type="button" className="sx-btn" onClick={retry}>Try again</button></div>
   </section>;
-  return <CheckOutForm {...props} stored={state.saved.checkOut} />;
+  return <CheckOutForm {...props} stored={state.saved.checkOut} checkIn={state.saved.checkIn} />;
+}
+
+function MoodReflection({ before, after }) {
+  const headingId = useId();
+  const reflection = moodReflection(before, after);
+  if (!reflection) return null;
+  return <section className="sx-mood-reflection" aria-labelledby={headingId}>
+    <h3 id={headingId}>{reflection.title}</h3>
+    <div className="sx-mood-journey">
+      <dl><dt>At check-in</dt><dd>{reflection.before}</dd></dl>
+      <span aria-hidden="true">→</span>
+      <dl><dt>At check-out</dt><dd>{reflection.after}</dd></dl>
+    </div>
+    <p className="sx-muted">{reflection.description}</p>
+  </section>;
 }
 
 // The rating statements are asked one at a time; a mood and all ten answers are required (N/A and
 // "Prefer not to say" are answers). Feedback is optional. Responses never affect the score.
-function CheckOutForm({ sector, identity, total, stored }) {
+function CheckOutForm({ sector, identity, total, stored, checkIn }) {
   // A reflection skipped, or submitted with gaps, before answers were required opens as a form at its first gap.
   const firstGap = QUESTIONS.findIndex((_, index) => !stored?.answers?.[index]);
   const storedComplete = Boolean(stored && !stored.skipped && stored.mood && firstGap === -1);
@@ -140,9 +156,12 @@ function CheckOutForm({ sector, identity, total, stored }) {
       </div>
     </div>
 
-    {result ? <div className="sx-entry-actions">
+    {result ? <>
+      <MoodReflection before={checkIn?.mood} after={mood} />
+      <div className="sx-entry-actions">
       <button type="button" className="sx-btn" onClick={reopen}>Edit my reflection</button>
-    </div> : <>
+      </div>
+    </> : <>
       <MoodPicker value={mood} onChange={value => { setMood(value); setError(''); }} labelledBy={headingId} compact />
 
       <div className="sx-stepper">

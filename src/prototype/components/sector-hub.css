@@ -203,6 +203,14 @@ html[data-theme="dark"] .sx-page {
 .sx-cross-results div > span:first-child, .sx-cross-skill summary > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 
 /* Beacon check-out reflection: same shell as the entry check-in, statements asked one at a time */
+.sx-mood-reflection { margin-top: 18px; padding: 18px; background: var(--sx-stat-bg); border-radius: 10px; }
+.page.sx-page .sx-mood-reflection h3 { margin: 0 0 14px; color: var(--sx-text); font-size: 17px; }
+.sx-mood-journey { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.sx-mood-journey dl { margin: 0; }
+.sx-mood-journey dt { color: var(--sx-muted); font-size: 13px; }
+.sx-mood-journey dd { margin: 4px 0 0; color: var(--sx-text); font-size: clamp(17px, 3vw, 21px); font-weight: 600; overflow-wrap: anywhere; }
+.sx-mood-journey > span { color: var(--sx-muted); font-size: 22px; }
+.page.sx-page .sx-mood-reflection p { max-width: 72ch; margin: 14px 0 0; line-height: 1.6; }
 .sx-stepper { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--sx-line); }
 .page.sx-page .sx-stepper h3 { font-size: 16px; }
 .sx-track { height: 8px; margin: 10px 0 4px; overflow: hidden; background: var(--sx-bar-bg); border-radius: 10px; }
