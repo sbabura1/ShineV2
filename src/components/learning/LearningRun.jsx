@@ -76,7 +76,7 @@ export default function LearningRun({ kind, displayTitle, identity, sectorName, 
     return <MissionSummary run={run} definition={definition} answers={answers} identity={identity}
       title={definition.title || displayTitle || 'Mission'} sectorName={sectorName || definition.sectorId} missionNumber={missionNumber}
       onRunChange={state.replaceRun} onBack={() => leave(onBack)}
-      onExploration={skill => leave(() => (onExploration || onBack)(skill))}
+      onExploration={skill => leave(() => onExploration ? onExploration(skill, run.runId) : onBack())}
       onNextMission={nextMission && !sectorCompleted ? () => leave(() => onNextMission(nextMission.id)) : null} />;
   }
   const statusLabels = { saved: 'All changes saved', unsaved: 'Unsaved changes', saving: 'Saving…', error: 'Changes not saved', conflict: 'Saved work changed in another session' };

@@ -1,22 +1,47 @@
-// Sector check-in (before missions) and check-out reflection (after missions).
-// There is no server endpoint for these yet, so responses are kept on this device per student and sector.
-const key = (kind, userId, sectorId) => `scalaris:sector-${kind}:${userId}:${sectorId}`;
+// Sector check-in (before missions) and check-out reflection (after missions), saved on the server
+// per student and sector (backend scalaris/reflections.py).
+import { api, ApiError, requestKey, segment } from '../../api/client';
 
-function read(kind, userId, sectorId) {
-  if (!userId || !sectorId) return null;
+const path = sectorId => `/v1/me/sectors/${segment(sectorId)}/reflections`;
+const save = (sectorId, kind, body) => api(`${path(sectorId)}/${kind}`, { method: 'POST', key: requestKey(), body });
+
+export const saveSectorCheckIn = (sectorId, mood) => save(sectorId, 'check-in', { mood }).then(response => response.checkIn);
+export const saveSectorReflection = (sectorId, value) => save(sectorId, 'check-out',
+  value.skipped ? { skipped: true } : { skipped: false, mood: value.mood ?? null, answers: value.answers || {}, feedback: value.feedback || '' })
+  .then(response => response.checkOut);
+
+// Before the server stored these, answers were kept in this browser. Move any such answer up once, then forget it.
+const legacyKey = (kind, userId, sectorId) => `scalaris:sector-${kind}:${userId}:${sectorId}`;
+function readLegacy(kind, userId, sectorId) {
   try {
-    const value = JSON.parse(localStorage.getItem(key(kind, userId, sectorId)));
+    const value = JSON.parse(localStorage.getItem(legacyKey(kind, userId, sectorId)));
     return value && typeof value === 'object' ? value : null;
   } catch { return null; }
 }
-
-function write(kind, userId, sectorId, value) {
-  if (!userId || !sectorId) return;
-  try { localStorage.setItem(key(kind, userId, sectorId), JSON.stringify({ ...value, savedAt: new Date().toISOString() })); }
-  catch { /* Keep the page usable when browser storage is unavailable. */ }
+function forgetLegacy(kind, userId, sectorId) {
+  try { localStorage.removeItem(legacyKey(kind, userId, sectorId)); } catch { /* Storage unavailable: nothing to forget. */ }
+}
+async function moveLegacy(kind, userId, sectorId, upload) {
+  const local = readLegacy(kind, userId, sectorId);
+  if (!local) return null;
+  try {
+    const saved = await upload(local);
+    forgetLegacy(kind, userId, sectorId);
+    return saved;
+  } catch (failure) {
+    // The server rejected the old answer (for example an outdated format): drop it rather than retry forever.
+    if (failure instanceof ApiError && failure.status === 400) forgetLegacy(kind, userId, sectorId);
+    return null;
+  }
 }
 
-export const readSectorCheckIn = (userId, sectorId) => read('check-in', userId, sectorId);
-export const saveSectorCheckIn = (userId, sectorId, value) => write('check-in', userId, sectorId, value);
-export const readSectorReflection = (userId, sectorId) => read('reflection', userId, sectorId);
-export const saveSectorReflection = (userId, sectorId, value) => write('reflection', userId, sectorId, value);
+// Returns { checkIn, checkOut }, each null when nothing is saved for this sector.
+export async function loadSectorReflections(userId, sectorId) {
+  const saved = await api(path(sectorId));
+  let { checkIn, checkOut } = saved;
+  if (checkIn) forgetLegacy('check-in', userId, sectorId);
+  else checkIn = await moveLegacy('check-in', userId, sectorId, local => saveSectorCheckIn(sectorId, local.mood));
+  if (checkOut) forgetLegacy('reflection', userId, sectorId);
+  else checkOut = await moveLegacy('reflection', userId, sectorId, local => saveSectorReflection(sectorId, local));
+  return { checkIn, checkOut };
+}

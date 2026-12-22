@@ -15,7 +15,7 @@ export default function Nexus({ profile, sectors: availableSectors, access, prog
   const canResume = lastSector && (lastVisited.screen === 'sector' || lastMission);
   const difficultyLabel = lastSector?.difficultyLevels?.find(level => level.id === lastVisited?.difficulty)?.label || lastVisited?.difficulty;
   const baselineLabel = baseline.submittedAt ? 'View submitted pre-assessment' : baseline.activeRunId ? 'Continue pre-assessment' : 'Begin pre-assessment';
-  return <main className="page"><section className="card remote-baseline-card"><div><div className="eyebrow">Your starting point</div><h2>Pre-assessment</h2><p>{baseline.submittedAt ? 'Completed. Your responses and result are saved.' : 'Save and resume your baseline before its one final submission.'}</p></div><button type="button" className="btn gold" onClick={onPreAssessment}>{baselineLabel}</button></section>
+  return <main className="page nexus-page"><section className="card remote-baseline-card"><div><div className="eyebrow">Your starting point</div><h2>Pre-assessment</h2><p>{baseline.submittedAt ? 'Completed. Your responses and result are saved.' : 'Save and resume your baseline before its one final submission.'}</p></div><button type="button" className="btn gold" onClick={onPreAssessment}>{baselineLabel}</button></section>
     <header className="section-title nexus-header"><div><div className="eyebrow">Central Hub</div><h1>Welcome to The Nexus{profile.name ? `, ${profile.name.split(' ')[0]}` : ''}</h1><p>Continue your saved work or explore an available sector.</p></div>
       {onChallenge && <button type="button" className="btn nexus-challenge-button" onClick={onChallenge}>Challenge Beacon <ArrowRight size={16} aria-hidden="true" /></button>}
     </header>

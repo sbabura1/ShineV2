@@ -164,7 +164,8 @@ export default function ScalarisApp({ onLogout, loadingAlreadyVisible = false, i
       startPath={`/v1/sectors/${segment(missionSector.id)}/missions/${segment(route.missionId)}/${route.difficulty}/runs`} {...launch}
       accessBlocked={!sector} accessVersion={accessVersion} onRefreshAccess={refreshAccess}
       onBack={() => sector ? openSector(sector.id) : home()}
-      onExploration={skill => sector ? openSector(sector.id, { focusSkill: skill || '' }) : home()} onProgress={refreshProgress} onGuard={setGuard} nextMission={next}
+      onExploration={(skill, runId) => sector ? openSector(sector.id, { focusSkill: skill || '',
+        review: runId ? { missionId: route.missionId, difficulty: route.difficulty, runId } : null }) : home()} onProgress={refreshProgress} onGuard={setGuard} nextMission={next}
       onNextMission={missionId => openMission(missionId, route.difficulty)}
       sectorCompleted={model.progress.sectors.find(item => item.sectorId === missionSector.id)?.completed} onNexus={home} />;
   } else if (['sector', 'mission'].includes(route.screen)) screen = <main className="page"><section className="card remote-loading" role="status"><h1>Sector unavailable</h1><p>{model.access?.classId ? 'This sector is not currently available in your class. Ask your teacher about access.' : 'This sector or mission is not currently available.'}</p><p>Your previously saved progress is kept.</p><div className="cta-row"><button type="button" className="btn" onClick={home}>Back to the Nexus</button><button type="button" className="btn secondary" onClick={() => refreshAccess().catch(() => {})}>Check access again</button></div></section></main>;
